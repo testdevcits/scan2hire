@@ -31,6 +31,7 @@ const initialForm = {
   lastName: "",
   name: "",
   email: "",
+  personalEmail: "",
   mobile: "",
   altMobile: "", gender: "Other", attendanceMode: "office",
   hrFileNo: "", fatherOrHusbandName: "", emergencyNumber: "", bloodGroup: "", trainingPeriod: "", salary: "", salaryOnHold: true, bondPeriodDuration: "", nextIncrementDate: "", bondEndDate: "", initialSalaryReviews: [],
@@ -95,6 +96,8 @@ const EmployeeCreate = () => {
   const [fieldErrors, setFieldErrors] = useState({});
   const [addressErrors, setAddressErrors] = useState({ permanentAddress: {}, alternateAddress: {} });
   const [saving, setSaving] = useState(false);
+  const [emailChecking, setEmailChecking] = useState(false);
+  const [emailVerified, setEmailVerified] = useState("");
   const [step, setStep] = useState(1);
   const { user } = useContext(AuthContext);
   const [hrModuleAccess, setHrModuleAccess] = useState(user?.moduleAccess || null);
@@ -123,6 +126,11 @@ const EmployeeCreate = () => {
   const draftFinished = useRef(false);
   const draftReady = Boolean(draftKey && loadedDraftKey === draftKey);
   const employmentDetailsComplete = Boolean(form.dateOfJoining && form.department && form.designation && form.employeeType && form.attendanceMode && form.salary);
+  const generatedOfficialEmail = useMemo(() => {
+    const first = String(form.firstName || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+    const last = String(form.lastName || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+    return first && last ? `${first}${last}@conative.in` : "";
+  }, [form.firstName, form.lastName]);
 
   useEffect(() => {
     if (isEditMode || !draftKey || !["hr", "superadmin"].includes(user?.role)) return;
@@ -220,6 +228,9 @@ const EmployeeCreate = () => {
 
   const handleChange = (event) => {
     const { name, value } = event.target;
+    if (["email", "firstName", "middleName", "lastName"].includes(name)) {
+      setEmailVerified("");
+    }
     if (["firstName", "lastName"].includes(name)) {
       setFieldErrors((current) => ({ ...current, [name]: value.trim() ? "" : `${name === "firstName" ? "First" : "Last"} name is required` }));
     }
@@ -370,16 +381,43 @@ const EmployeeCreate = () => {
       setForm((current) => ({ ...current, previousEmployments: current.previousEmployments.map((item) => item.id === companyId ? { ...item, documents: { ...item.documents, [key]: key === "salarySlips" ? payloads : payloads[0] } } : item) }));
     } catch { toast.error("Unable to read company documents."); }
   };
-  const nextStep = (event) => {
+  const ensureOfficialEmailAvailable = async (email) => {
+    if (isEditMode || !email) return email;
+    let candidate = email;
+    const first = String(form.firstName || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+    const last = String(form.lastName || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+    const dottedBase = first && last ? `${first}.${last}` : email.split("@")[0];
+    for (let suffix = 0; suffix < 20; suffix += 1) {
+      const response = await hrApi.getEmployees({ search: candidate, page: 1, limit: 5, view: "list" });
+      const matches = response.data?.data || [];
+      if (!matches.some((employee) => String(employee.email || "").toLowerCase() === candidate.toLowerCase())) return candidate;
+      candidate = `${dottedBase}${suffix > 0 ? `.${suffix + 1}` : ""}@conative.in`;
+    }
+    throw new Error("Unable to generate a unique official email. Enter one manually.");
+  };
+  const nextStep = async (event) => {
     event?.preventDefault();
     if (step === 1) {
       const birthErrors = validateBirthDates();
       setFieldErrors((current) => ({ ...current, ...birthErrors }));
       if (Object.keys(birthErrors).length) { toast.error(Object.values(birthErrors)[0]); scrollToFirstError(); return; }
+      if (!isEditMode) {
+        const candidateEmail = String(form.email || generatedOfficialEmail || "").trim().toLowerCase();
+        if (emailVerified !== candidateEmail) {
+          setEmailChecking(true);
+          try {
+            const availableEmail = await ensureOfficialEmailAvailable(candidateEmail);
+            setForm((current) => ({ ...current, email: availableEmail }));
+            setEmailVerified(availableEmail.toLowerCase());
+          } catch (error) { toast.error(error.response?.data?.message || error.message || "Unable to verify official email"); return; }
+          finally { setEmailChecking(false); }
+        }
+      }
       const mobileErrors = Object.fromEntries(["mobile", "altMobile", "emergencyNumber"].map((name) => [name, validateMobileField(name, form[name])]));
       setFieldErrors((current) => ({ ...current, ...mobileErrors }));
       if (Object.values(mobileErrors).some(Boolean)) { toast.error("Please correct the highlighted mobile numbers"); scrollToFirstError(); return; }
-      const emailError = !form.email.trim() ? "Email is required" : !/^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/i.test(form.email) ? "Enter a valid email address, e.g. name@gmail.com" : "";
+      const officialEmail = (isEditMode ? form.email : (form.email || generatedOfficialEmail)).trim();
+      const emailError = !officialEmail ? "Official email cannot be generated until first and last name are entered" : !/^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/i.test(officialEmail) ? "Enter a valid official email address" : "";
       setFieldErrors((current) => ({ ...current, email: emailError }));
       const nameErrors = { firstName: form.firstName.trim() ? "" : "First name is required", lastName: form.lastName.trim() ? "" : "Last name is required" };
       setFieldErrors((current) => ({ ...current, ...nameErrors }));
@@ -516,6 +554,8 @@ const EmployeeCreate = () => {
     try {
       const payload = {
         ...form,
+        email: form.email || generatedOfficialEmail,
+        personalEmail: form.personalEmail,
         initialSalaryReviews: form.initialSalaryReviews || [],
         ...(canEditEmployeeId && isEditMode ? { employeeId: form.employeeId, hrFileNo: form.hrFileNo } : { employeeId: undefined, hrFileNo: undefined }),
         ...(!isEditMode ? { bondEndDate: undefined } : {}),
@@ -604,7 +644,8 @@ const EmployeeCreate = () => {
             <CalendarPicker label="Date of Birth / Birthday" mode="date" value={form.dob} error={fieldErrors.dob} onChange={(value) => setForm((current) => ({ ...current, dob: value, celebrateDob: current.celebrateDob === current.dob ? value : current.celebrateDob }))} />
             <CalendarPicker label="Celebrate DOB" error={fieldErrors.celebrateDob} labelAddon={<label className="inline-flex items-center gap-1 text-xs font-normal"><input type="checkbox" checked={Boolean(form.dob && form.celebrateDob === form.dob)} onChange={(event) => setForm((current) => ({ ...current, celebrateDob: event.target.checked ? current.dob : "" }))} /> Same as DOB</label>} mode="date" value={form.celebrateDob} onChange={(value) => setForm((current) => ({ ...current, celebrateDob: value }))} />
             <div className="md:col-span-3 flex items-center gap-4 pt-3 text-lg font-semibold"><span>Contact details</span><span aria-hidden="true" className="h-0.5 flex-1 bg-gray-300 dark:bg-gray-600" /></div>
-            <InputField label="Email" name="email" type="email" value={form.email} onChange={handleChange} error={fieldErrors.email} required />
+            <InputField label="Personal Email" name="personalEmail" type="email" value={form.personalEmail} onChange={handleChange} error={fieldErrors.personalEmail} />
+            <InputField label="Official Email (login)" labelAddon={emailChecking ? <span className="inline-flex items-center gap-1 text-xs font-normal text-[#f84525]"><span className="h-3 w-3 animate-spin rounded-full border-2 border-[#f84525] border-t-transparent" /> Checking…</span> : emailVerified && emailVerified === String(form.email || generatedOfficialEmail || "").toLowerCase() ? <span className="text-xs font-semibold text-emerald-600">✓ Verified</span> : null} name="email" type="email" value={form.email || generatedOfficialEmail} onChange={handleChange} required />
             <InputField label="Mobile" name="mobile" type="tel" prefix="+91" inputMode="numeric" pattern="[6-9][0-9]{9}" maxLength={10} placeholder="10-digit mobile number" value={form.mobile} onChange={handleChange} onBlur={handleMobileBlur} error={fieldErrors.mobile} required />
             <InputField label="Alternate Mobile" name="altMobile" type="tel" prefix="+91" inputMode="numeric" pattern="[6-9][0-9]{9}" maxLength={10} placeholder="10-digit mobile number" value={form.altMobile} onChange={handleChange} onBlur={handleMobileBlur} error={fieldErrors.altMobile} />
             <InputField label="Emergency Contact Number" name="emergencyNumber" type="tel" prefix="+91" inputMode="numeric" pattern="[6-9][0-9]{9}" maxLength={10} placeholder="10-digit mobile number" value={form.emergencyNumber} onChange={handleChange} onBlur={handleMobileBlur} error={fieldErrors.emergencyNumber} />
@@ -617,8 +658,6 @@ const EmployeeCreate = () => {
 
         {step === 2 ? (
           <>
-            <CustomDropdown label="Experience" value={form.experienceType} onChange={handleSelect("experienceType")} options={["Fresher", "Experienced"]} />
-            {form.experienceType === "Experienced" ? <InputField label="Total Experience (Years)" inputMode="numeric" maxLength={2} value={form.totalExperienceYears} onChange={(event) => { const value = event.target.value; if (/^\d{0,2}$/.test(value) && (value === "" || Number(value) <= 20)) handleChange({ target: { name: "totalExperienceYears", value } }); }} name="totalExperienceYears" /> : null}
             <CalendarPicker label="Joining Date" mode="date" value={form.dateOfJoining} onChange={(value) => setForm((current) => ({ ...current, dateOfJoining: value, ...(current.bondPeriodDuration ? { bondEndDate: bondEndDateFromDuration(value, current.bondPeriodDuration) } : {}) }))} />
             <CustomDropdown label="Department" value={form.department} onChange={handleSelect("department")} options={departmentOptions} searchable portalMenu />
             <CustomDropdown label="Designation" value={form.designation} onChange={handleSelect("designation")} options={masterOptions.designation.filter((item) => !item.department || item.department === form.department).map((item) => item.name || item)} searchable portalMenu />
@@ -642,9 +681,14 @@ const EmployeeCreate = () => {
               <CustomDropdown label="Bond Period Duration" value={form.bondPeriodDuration} onChange={handleBondPeriodSelect} options={masterOptions.bondPeriod.length ? masterOptions.bondPeriod : ["15 Days", "1 Month", "2 Months", "3 Months", "6 Months"]} searchable portalMenu />
             </div>}
             <Checkbox label="Bond Document Cheque" description="Select if a cheque is being provided for the bond." compact className="md:col-span-3 min-h-11 rounded-md border border-gray-200 px-3 py-2 dark:border-gray-700" checked={Boolean(form.bondDocumentCheque)} onChange={(checked) => setForm((current) => ({ ...current, bondDocumentCheque: checked, ...(!checked ? { chequeNumber: "", chequeAccountNumber: "", chequeAmount: "", chequeDate: "" } : {}) }))} />
-            {form.bondDocumentCheque && <div className="md:col-span-3 grid grid-cols-1 items-start gap-4 md:grid-cols-3"><InputField label="Cheque Number" name="chequeNumber" value={form.chequeNumber} onChange={handleChange} /><InputField label="Cheque Account Number" name="chequeAccountNumber" value={form.chequeAccountNumber} onChange={handleChange} /><InputField label="Cheque Amount" name="chequeAmount" value={form.chequeAmount} onChange={handleChange} /><CalendarPicker label="Cheque Date" mode="date" value={form.chequeDate} onChange={(value) => setForm((current) => ({ ...current, chequeDate: value }))} /></div>}
+            {form.bondDocumentCheque && <div className="md:col-span-3 grid grid-cols-1 items-start gap-4 md:grid-cols-3"><InputField label="Cheque Number" name="chequeNumber" value={form.chequeNumber} onChange={handleChange} /><InputField label="Cheque Account Number" name="chequeAccountNumber" value={form.chequeAccountNumber} onChange={handleChange} /><InputField label="Cheque Amount" name="chequeAmount" value={form.chequeAmount} onChange={handleChange} /><CalendarPicker label="Cheque Date" mode="date" value={form.chequeDate} onChange={(value) => setForm((current) => ({ ...current, chequeDate: value }))} /><div className="md:col-span-3"><FileUploadField label="Bond / Cheque Document" name="bondDocument" accept=".pdf,.jpg,.jpeg,.png,.webp" hint="PDF, JPG, PNG or WEBP · up to 5 MB" onChange={(event) => handleProof("bondDocument", event.target.files?.[0])} fileName={form.documents.bondDocument?.name} /></div></div>}
+            <div className="md:col-span-3 grid grid-cols-1 items-end gap-4 border-t border-gray-200 pt-4 md:grid-cols-3">
+              <CustomDropdown label="Experience" value={form.experienceType} onChange={handleSelect("experienceType")} options={["Fresher", "Experienced"]} />
+              {form.experienceType === "Experienced" ? <InputField label="Total Experience (Years)" inputMode="numeric" maxLength={2} value={form.totalExperienceYears} onChange={(event) => { const value = event.target.value; if (/^\d{0,2}$/.test(value) && (value === "" || Number(value) <= 20)) handleChange({ target: { name: "totalExperienceYears", value } }); }} name="totalExperienceYears" /> : null}
+            </div>
           </>
         ) : null}
+        {step === 2 ? <EmploymentHistory uploadErrors={uploadErrors} form={form} setForm={setForm} employeeJoiningDate={form.dateOfJoining} documents onFiles={handleEmploymentFiles} /> : null}
         {step === 2 ? <div className="md:col-span-3 space-y-3"><div className="flex items-center justify-between gap-3"><h3 className="font-semibold">Qualification Details</h3><button type="button" onClick={addQualification} aria-label="Add qualification" title="Add qualification" className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#fff1ed] text-[#f84525] transition hover:bg-[#ffe1d8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f84525]"><FiPlus size={21} aria-hidden="true" /></button></div>{form.qualifications.map((item, index) => <div key={index} className="rounded-lg border p-3"><div className="mb-2 flex justify-end"><button type="button" className="text-xs font-semibold text-red-600" onClick={() => setForm((current) => ({ ...current, qualifications: current.qualifications.filter((_, itemIndex) => itemIndex !== index) }))}>Remove</button></div><div className="grid gap-3 md:grid-cols-2"><CustomDropdown label="Qualification" value={item.level} onChange={(value) => updateQualification(index, "level", value)} options={masterOptions.qualification} placeholder="Select qualification" /><InputField hidden={!qualificationHasSpecialization(item.level)} label="Course / Specialization" value={item.course} onChange={(e) => updateQualification(index, "course", e.target.value)} /><InputField label="Institute / University" value={item.institute} onChange={(e) => updateQualification(index, "institute", e.target.value)} /><CalendarPicker label="Passing Year" mode="year" value={item.passingYear} onChange={(value) => setForm((current) => ({ ...current, qualifications: current.qualifications.map((entry, itemIndex) => itemIndex === index ? { ...entry, passingYear: value } : entry) }))} /><div className="md:col-span-2"><FileUploadField label={`${item.level || "Qualification"} Marksheet`} error={uploadErrors[`qualification-marksheet-${index}`]} name={`qualification-marksheet-${index}`} accept=".pdf,.jpg,.jpeg,.png,.webp" disabled={!item.level} hint="Select qualification first. JPG, PNG, WEBP or PDF, up to 5 MB." fileName={item.documents?.marksheet?.name} onChange={(event) => handleQualificationMarksheet(index, event.target.files?.[0])} /></div></div></div>)}</div> : null}
         {step === 2 && <div className="md:col-span-3 space-y-4">
           <section className="border-t border-gray-200 pt-4">
@@ -663,7 +707,6 @@ const EmployeeCreate = () => {
           </section>
         </div>}
 
-        {step === 2 ? <EmploymentHistory uploadErrors={uploadErrors} form={form} setForm={setForm} employeeJoiningDate={form.dateOfJoining} /> : null}
         {step === 5 ? <EmploymentHistory uploadErrors={uploadErrors} form={form} setForm={setForm} documents onFiles={handleEmploymentFiles} /> : null}
 
         {step === 3 ? (
@@ -672,6 +715,7 @@ const EmployeeCreate = () => {
             <InputField label="Bank Name" name="bankName" value={form.bankName} onChange={handleChange} maxLength={100} />
             <InputField label="Bank Account Number" name="bankAccountNumber" value={form.bankAccountNumber} onChange={handleChange} inputMode="numeric" maxLength={18} />
             <InputField label="Bank IFSC Code" name="bankIfscCode" value={form.bankIfscCode} onChange={handleChange} maxLength={11} />
+            <div className="md:col-span-3"><FileUploadField label="Bank Proof / Passbook" name="passbook" accept=".pdf,.jpg,.jpeg,.png,.webp" hint="PDF, JPG, PNG or WEBP · up to 5 MB" onChange={(event) => handleProof("passbook", event.target.files?.[0])} fileName={form.documents.passbook?.name} /></div>
           </>
         ) : null}
 
@@ -679,6 +723,7 @@ const EmployeeCreate = () => {
           <div className="md:col-span-3 space-y-5">
             <div><h3 className="mb-2 font-semibold text-gray-900 dark:text-gray-100">Permanent Address</h3><AddressFields value={form.permanentAddress} errors={addressErrors.permanentAddress} onChange={handleNamedAddressChange("permanentAddress")} /></div>
             <div><div className="mb-2 flex flex-wrap items-center justify-between gap-2"><h3 className="font-semibold text-gray-900 dark:text-gray-100">Alternate / Current Address</h3><label className="inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-gray-600 dark:text-gray-300"><input type="checkbox" checked={JSON.stringify(form.alternateAddress || {}) === JSON.stringify(form.permanentAddress || {})} onChange={(event) => { if (event.target.checked) setForm((current) => ({ ...current, alternateAddress: { ...(current.permanentAddress || {}) } })); }} /> Same as Permanent Address</label></div><AddressFields value={form.alternateAddress} errors={addressErrors.alternateAddress} onChange={handleNamedAddressChange("alternateAddress")} /></div>
+            <div><FileUploadField label="Address Proof" name="addressProof" accept=".pdf,.jpg,.jpeg,.png,.webp" hint="PDF, JPG, PNG or WEBP · up to 5 MB" onChange={(event) => handleProof("addressProof", event.target.files?.[0])} fileName={form.documents.addressProof?.name} /></div>
           </div>
         ) : null}
 

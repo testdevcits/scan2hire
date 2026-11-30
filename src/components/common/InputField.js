@@ -3,6 +3,7 @@ import { FiEye, FiEyeOff } from "react-icons/fi";
 
 const InputField = ({
   label,
+  labelAddon = null,
   name,
   value,
   onChange,
@@ -30,8 +31,9 @@ const InputField = ({
   const canToggle = passwordToggle && type === "password";
   return (
     <div className={`flex flex-col min-w-0 ${hidden ? "hidden" : ""}`}>
-      <label className={`font-medium text-sm text-gray-700 dark:text-gray-200 sm:text-base ${labelClassName}`}>
-        {label} {required && <span className="text-red-500">*</span>}
+      <label className={`flex w-full items-center justify-between font-medium text-sm text-gray-700 dark:text-gray-200 sm:text-base ${labelClassName}`}>
+        <span>{label} {required && <span className="text-red-500">*</span>}</span>
+        {labelAddon}
       </label>
       <div className="relative">
       {prefix && <span className="pointer-events-none absolute bottom-0 left-0 flex h-10 items-center border-r border-gray-300 px-3 text-sm font-medium text-gray-600 dark:border-gray-700 dark:text-gray-300">{prefix}</span>}

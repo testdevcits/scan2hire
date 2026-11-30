@@ -8,7 +8,7 @@ import {
 } from "react-router-dom";
 
 import Home from "./pages/Home";
-import FormPage from "./pages/FormPage";
+import ComingSoon from "./pages/ComingSoon";
 import OtpPage from "./pages/OtpPage";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
@@ -54,8 +54,8 @@ function App() {
         <Route path="/" element={<Home />} />
 
         {/* Public QR form page */}
-        <Route path="/form" element={<FormPage />} />
-        <Route path="/form/:qrId" element={<Navigate to="/form" replace />} />
+        <Route path="/form" element={<ComingSoon />} />
+        <Route path="/form/:qrId" element={<ComingSoon />} />
 
         {/* OTP verification page */}
         <Route path="/otp" element={<OtpPage />} />
