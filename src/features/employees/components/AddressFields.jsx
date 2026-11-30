@@ -1,45 +1,6 @@
 import InputField from "../../../components/ui/Input/InputField";
 import CustomDropdown from "../../../components/ui/Select/CustomDropdown";
-
-const countries = ["India"];
-const indianStates = [
-  "Andhra Pradesh",
-  "Arunachal Pradesh",
-  "Assam",
-  "Bihar",
-  "Chhattisgarh",
-  "Goa",
-  "Gujarat",
-  "Haryana",
-  "Himachal Pradesh",
-  "Jharkhand",
-  "Karnataka",
-  "Kerala",
-  "Madhya Pradesh",
-  "Maharashtra",
-  "Manipur",
-  "Meghalaya",
-  "Mizoram",
-  "Nagaland",
-  "Odisha",
-  "Punjab",
-  "Rajasthan",
-  "Sikkim",
-  "Tamil Nadu",
-  "Telangana",
-  "Tripura",
-  "Uttar Pradesh",
-  "Uttarakhand",
-  "West Bengal",
-  "Andaman and Nicobar Islands",
-  "Chandigarh",
-  "Dadra and Nagar Haveli and Daman and Diu",
-  "Delhi",
-  "Jammu and Kashmir",
-  "Ladakh",
-  "Lakshadweep",
-  "Puducherry",
-];
+import { countryOptions, indiaStateOptions } from "../../../constants/locationOptions";
 
 const addressFields = [
   ["street", "Address"],
@@ -58,7 +19,7 @@ const AddressFields = ({ value = {}, onChange, errors = {}, className = "" }) =>
           label={label}
           value={value[name] || ""}
           onChange={(nextValue) => onChange?.({ target: { name, value: nextValue } })}
-          options={indianStates}
+          options={indiaStateOptions}
           error={errors[name]}
           placeholder="Select state"
           portalMenu
@@ -69,7 +30,7 @@ const AddressFields = ({ value = {}, onChange, errors = {}, className = "" }) =>
           label={label}
           value={value[name] || "India"}
           onChange={(nextValue) => onChange?.({ target: { name, value: nextValue } })}
-          options={countries}
+          options={countryOptions}
           error={errors[name]}
           showPlaceholder={false}
           portalMenu

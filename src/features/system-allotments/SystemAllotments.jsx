@@ -19,6 +19,8 @@ import { BsPc } from "react-icons/bs";
 import { BsKeyboard, BsMouse2, BsEarbuds } from "react-icons/bs";
 
 import Button from "../../components/ui/Button";
+import PageContainer from "../../components/layout/PageContainer";
+import PageIntroBanner from "../../components/layout/PageIntroBanner";
 import CommonTable from "../../components/ui/Table/CommonTable";
 import CommonLoader from "../../components/ui/CommonLoader";
 import CommonModal from "../../components/ui/Modal/CommonModal";
@@ -830,23 +832,16 @@ const SystemAllotments = ({ selfOnly = false }) => {
 
   if (!canEdit) {
     return (
-      <div className="space-y-4">
-        <section className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-            <div>
-              <h1 className="text-2xl font-bold text-gray-900">My Assigned Assets</h1>
-              <p className="text-sm text-gray-500 mt-1">Your assigned PC and accessories.</p>
-            </div>
-            <button
-              type="button"
-              onClick={loadData}
-              className="inline-flex items-center justify-center gap-2 border border-gray-200 rounded-lg px-3 py-2 text-sm hover:bg-gray-50"
-            >
-              <FiRefreshCw />
-              Refresh
-            </button>
-          </div>
-        </section>
+      <PageContainer>
+        <PageIntroBanner
+          title="My Assigned Assets"
+          description="Your assigned PC and accessories."
+          actions={
+            <Button type="button" variant="secondary" onClick={loadData}>
+              <span className="inline-flex items-center gap-2"><FiRefreshCw /> Refresh</span>
+            </Button>
+          }
+        />
 
         {personalAllotments.length === 0 ? (
           <section className="overflow-hidden rounded-2xl border border-dashed border-gray-300 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-900">
@@ -877,34 +872,22 @@ const SystemAllotments = ({ selfOnly = false }) => {
             </section>
           ))
         )}
-      </div>
+      </PageContainer>
     );
   }
 
   return (
-    <div className="space-y-4">
+    <PageContainer>
+      <PageIntroBanner
+        title="System Allotments"
+        description="Add inventory, allocate complete desktop kits, and keep every asset from being double-booked."
+        actions={
+          <Button type="button" variant="secondary" onClick={loadData}>
+            <span className="inline-flex items-center gap-2"><FiRefreshCw /> Refresh</span>
+          </Button>
+        }
+      />
       <section className="bg-white rounded-lg shadow-sm border border-gray-100 overflow-hidden">
-        <div className="p-5 border-b border-gray-100 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900">
-              {canEdit ? "System Allotments" : "My Assigned Assets"}
-            </h1>
-            <p className="text-sm text-gray-500 mt-1">
-              {canEdit
-                ? "Add inventory, allocate complete desktop kits, and keep every asset from being double-booked."
-                : "View the system and accessories currently assigned to you."}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={loadData}
-            className="inline-flex items-center justify-center gap-2 border border-gray-200 rounded-md px-3 py-2 text-sm hover:bg-gray-50"
-          >
-            <FiRefreshCw />
-            Refresh
-          </button>
-        </div>
-
         <div className="grid grid-cols-2 gap-3 border-b border-gray-100 p-3 md:grid-cols-4">
           {[
             ["Employees", stats.employees],
@@ -1347,6 +1330,7 @@ const SystemAllotments = ({ selfOnly = false }) => {
               disabled={!canEdit}
             />
             <InputField
+              field="number"
               label="Cost"
               labelClassName={assetModalLabelClass}
               inputClassName={assetModalControlClass}
@@ -1415,9 +1399,9 @@ const SystemAllotments = ({ selfOnly = false }) => {
               </div>
             )}
           </div>
-        </CommonModal>
+                </CommonModal>
       )}
-    </div>
+    </PageContainer>
   );
 };
 

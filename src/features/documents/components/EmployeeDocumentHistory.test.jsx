@@ -1,10 +1,17 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import EmployeeDocumentHistory from "./EmployeeDocumentHistory";
-import { hrApi } from "../../../services/api";
-jest.mock("../../../services/api", () => ({ hrApi: { getEmployeeDocumentVersions: jest.fn() } }));
+import { useApi } from "../../../contexts/ApiContext";
+jest.mock("../../../contexts/ApiContext", () => ({
+  useApi: jest.fn(),
+}));
+const mockGetVersions = jest.fn();
 const employee = { _id: "employee" };
+beforeEach(() => {
+  mockGetVersions.mockReset();
+  useApi.mockReturnValue({ hrApi: { getEmployeeDocumentVersions: mockGetVersions } });
+});
 test("admin sees old and latest photo versions and opens the selected old copy", async () => {
-  hrApi.getEmployeeDocumentVersions.mockResolvedValue({
+  mockGetVersions.mockResolvedValue({
     data: {
       data: [
         {
@@ -31,16 +38,16 @@ test("admin sees old and latest photo versions and opens the selected old copy",
       canDownload={false}
     />
   );
-  const old = await screen.findByText("v1 · Old");
+  await screen.findByText("v1 · Old");
   expect(screen.getByText("v2 · Latest")).toBeTruthy();
-  fireEvent.click(within(old.closest("tr")).getByText("View"));
+  fireEvent.click(within(screen.getByRole("row", { name: /v1 · Old/ })).getByText("View"));
   expect(onView).toHaveBeenCalledWith(
     expect.objectContaining({ url: "old.jpg", label: "Employee Photo · v1" })
   );
   expect(screen.queryByText("Download")).toBeNull();
 });
 test("failed history request shows retry instead of an empty history", async () => {
-  hrApi.getEmployeeDocumentVersions.mockRejectedValue(new Error("failed"));
+  mockGetVersions.mockRejectedValue(new Error("failed"));
   render(<EmployeeDocumentHistory employee={employee} documentItems={[]} />);
   expect(await screen.findByRole("alert")).toHaveTextContent("Unable to load document versions");
   expect(screen.getByText("Retry")).toBeTruthy();

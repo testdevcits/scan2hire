@@ -2,11 +2,14 @@
 import { useApi } from "../../../contexts/ApiContext";
 import { useContext, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { FiEdit2, FiEye, FiTrash2 } from "react-icons/fi";
 import { useEmployee } from "../../../contexts/EmployeeContext";
+import PageContainer from "../../../components/layout/PageContainer";
+import PageIntroBanner from "../../../components/layout/PageIntroBanner";
 import CommonLoader from "../../../components/ui/CommonLoader";
 import Avatar from "../../../components/ui/Avatar";
+import { DynamicButton } from "../../../components/ui/Button";
 import CommonTable from "../../../components/ui/Table/CommonTable";
+import { SectionCard } from "../../../components/ui/ReusableCards";
 import EmptyState from "../../../components/ui/EmptyState";
 import { usePagination } from "../../../components/ui/Pagination";
 import ProfileCard from "../components/ProfileCard";
@@ -16,6 +19,7 @@ import { AuthContext } from "../../../contexts/AuthContext";
 
 import { useModal } from "../../../contexts/ModalContext";
 import { useToast } from "../../../contexts/ToastContext";
+import EmployeeRowActions from "../components/EmployeeRowActions";
 
 const ManageEmployees = () => {
   const { authApi, hrApi } = useApi();
@@ -303,40 +307,15 @@ const ManageEmployees = () => {
       accessor: "action",
       header: "Actions",
       render: (_, employee) => (
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            title="View employee"
-            aria-label={`View ${employee.name || "employee"}`}
-            onClick={() => openEmployee(employee)}
-            className="rounded-sm border border-gray-200 p-2 text-gray-600 transition hover:border-[#f84525] hover:text-[#f84525] dark:border-gray-700 dark:text-gray-300"
-          >
-            <FiEye aria-hidden="true" />
-          </button>
-          {canEditEmployee && (
-            <button
-              type="button"
-              title="Edit employee"
-              aria-label={`Edit ${employee.name || "employee"}`}
-              onClick={() => editEmployee(employee)}
-              className="rounded-sm border border-gray-200 p-2 text-gray-600 transition hover:border-[#f84525] hover:text-[#f84525] dark:border-gray-700 dark:text-gray-300"
-            >
-              <FiEdit2 aria-hidden="true" />
-            </button>
-          )}
-          {canDeleteEmployee && !employee.isHrAccount && (
-            <button
-              type="button"
-              title="Delete employee"
-              aria-label={`Delete ${employee.name || "employee"}`}
-              disabled={deletingId === employee._id}
-              onClick={() => deleteEmployee(employee)}
-              className="rounded-sm border border-red-200 p-2 text-red-600 transition hover:border-red-500 hover:text-red-700 disabled:opacity-50"
-            >
-              <FiTrash2 aria-hidden="true" />
-            </button>
-          )}
-        </div>
+        <EmployeeRowActions
+          employee={employee}
+          canEdit={canEditEmployee}
+          canDelete={canDeleteEmployee}
+          deleting={deletingId === employee._id}
+          onView={openEmployee}
+          onEdit={editEmployee}
+          onDelete={deleteEmployee}
+        />
       ),
     },
   ];
@@ -367,52 +346,54 @@ const ManageEmployees = () => {
     (item) => item.user?.role !== "hr" && item.workRole !== "hr"
   ).length;
 
-  if (loading && !hasLoadedEmployees) return <CommonLoader text="Fetching employees..." />;
+  if (loading && !hasLoadedEmployees) {
+    return (
+      <PageContainer>
+        <CommonLoader text="Fetching employees..." />
+      </PageContainer>
+    );
+  }
 
   return (
-    <div className="space-y-5 p-2">
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2">
-        <div>
-          <h1 className="text-xl font-bold">{isTeamLead ? "Your Team" : "Manage Employees"}</h1>
-          <p className="text-sm text-gray-500">
-            {isTeamLead
-              ? "View employees assigned to your team."
-              : "Add employees, create login access, and review documents."}
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <ViewSwitcher
-            value={viewMode}
-            onChange={setViewMode}
-            options={[
-              { value: "list", label: "List View" },
-              { value: "card", label: "Card View" },
-            ]}
-          />
-          <span className="rounded-sm bg-[#fff5f3] px-3 py-2 text-sm text-[#f84525]">
-            {isTeamLead
-              ? "Team Members"
-              : user?.role === "superadmin"
-                ? "Employees"
-                : "Total Employees"}
-            : {user?.role === "superadmin" ? employeeOnlyCount : totalEmployees}
-          </span>
-          {user?.role === "superadmin" && (
-            <span className="text-sm bg-gray-100 text-gray-700 px-3 py-2 rounded-sm">
-              Including HR: {filteredEmployees.length}
+    <PageContainer className="space-y-5">
+      <PageIntroBanner
+        title={isTeamLead ? "Your Team" : "Manage Employees"}
+        description={
+          isTeamLead
+            ? "View employees assigned to your team."
+            : "Add employees, create login access, and review documents."
+        }
+        actions={
+          <>
+            <ViewSwitcher
+              value={viewMode}
+              onChange={setViewMode}
+              options={[
+                { value: "list", label: "List View" },
+                { value: "card", label: "Card View" },
+              ]}
+            />
+            <span className="rounded-sm bg-[#fff5f3] px-3 py-2 text-sm text-[#f84525]">
+              {isTeamLead
+                ? "Team Members"
+                : user?.role === "superadmin"
+                  ? "Employees"
+                  : "Total Employees"}
+              : {user?.role === "superadmin" ? employeeOnlyCount : totalEmployees}
             </span>
-          )}
-          {canAddEmployee && (
-            <button
-              type="button"
-              onClick={() => navigate(`${employeesPath}/new`)}
-              className="bg-[#f84525] text-white px-4 py-2 rounded-sm text-sm"
-            >
-              Add Employee
-            </button>
-          )}
-        </div>
-      </div>
+            {user?.role === "superadmin" && (
+              <span className="rounded-sm bg-gray-100 px-3 py-2 text-sm text-gray-700">
+                Including HR: {filteredEmployees.length}
+              </span>
+            )}
+            {canAddEmployee && (
+              <DynamicButton type="button" onClick={() => navigate(`${employeesPath}/new`)}>
+                Add Employee
+              </DynamicButton>
+            )}
+          </>
+        }
+      />
 
       {viewMode === "list" ? (
         <CommonTable
@@ -438,21 +419,23 @@ const ManageEmployees = () => {
               />
             )
           ) : (
-            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-6">
-              {cardEmployees.map((employee) => (
-                <ProfileCard
-                  key={employee._id}
-                  name={employee.name}
-                  image={employee.documents?.photo?.url}
-                  subtitle={employee.designation || employee.department || employee.employeeId}
-                  onClick={() => openEmployee(employee)}
-                />
-              ))}
-            </div>
+            <SectionCard contentClassName="!p-3">
+              <div className="grid min-w-0 grid-cols-1 gap-2.5 xs:grid-cols-2 sm:grid-cols-3 xl:grid-cols-6">
+                {cardEmployees.map((employee) => (
+                  <ProfileCard
+                    key={employee._id}
+                    name={employee.name}
+                    image={employee.documents?.photo?.url}
+                    subtitle={employee.designation || employee.department || employee.employeeId}
+                    onClick={() => openEmployee(employee)}
+                  />
+                ))}
+              </div>
+            </SectionCard>
           )}
         </>
       )}
-    </div>
+    </PageContainer>
   );
 };
 

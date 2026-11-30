@@ -136,6 +136,7 @@ const Step1 = ({ formData, setFormData, errors, setErrors }) => {
         error={errors.altMobile}
       />
       <InputField
+        field="email"
         label="Email"
         name="email"
         type="email"

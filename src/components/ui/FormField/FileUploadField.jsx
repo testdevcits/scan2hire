@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { FiDownload, FiEye, FiFileText, FiUploadCloud } from "react-icons/fi";
+import { DynamicButton } from "../Button";
 
 const FileUploadField = ({
   label,
@@ -140,35 +141,41 @@ const FileUploadField = ({
         )}
         <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-gray-100 pt-3 dark:border-gray-800">
           {canUpload && (
-            <button
+            <DynamicButton
               type="button"
+              variant="outline"
+              size="xs"
               disabled={disabled}
               onClick={() => inputRef.current?.click()}
-              className="inline-flex items-center gap-1.5 rounded-md border border-orange-200 px-3 py-1.5 text-xs font-semibold text-[#f84525] hover:bg-orange-50 disabled:opacity-50"
+              className="rounded-md border-orange-200 text-[#f84525] hover:bg-orange-50"
             >
               <FiUploadCloud />
               {fileName ? "Replace" : "Choose file"}
-            </button>
+            </DynamicButton>
           )}
           {onPreviewCurrent && (
-            <button
+            <DynamicButton
               type="button"
+              variant="ghost"
+              size="xs"
               onClick={onPreviewCurrent}
-              className="inline-flex items-center gap-1 px-1 py-1.5 text-xs text-gray-600 dark:text-gray-300"
+              className="px-1 py-1.5 text-gray-600 dark:text-gray-300"
             >
               <FiEye />
               View
-            </button>
+            </DynamicButton>
           )}
           {onDownloadCurrent && (
-            <button
+            <DynamicButton
               type="button"
+              variant="ghost"
+              size="xs"
               onClick={onDownloadCurrent}
-              className="inline-flex items-center gap-1 px-1 py-1.5 text-xs text-gray-600 dark:text-gray-300"
+              className="px-1 py-1.5 text-gray-600 dark:text-gray-300"
             >
               <FiDownload />
               Download
-            </button>
+            </DynamicButton>
           )}
         </div>
         {selectedFile && activePreviewUrl && (
@@ -209,7 +216,10 @@ const FileUploadField = ({
         className={`mt-1 cursor-pointer rounded-lg border border-dashed p-3 focus:outline-none focus:ring-2 focus:ring-[#f84525] ${dragging ? "border-[#f84525] bg-orange-50" : uploaded ? "border-green-300 bg-green-50 dark:border-green-700 dark:bg-green-950/20" : "border-[#f7a08f] bg-[#fffaf8] dark:border-gray-600 dark:bg-gray-800"}`}
       >
         <div className="flex min-w-0 flex-col gap-2.5 lg:flex-row lg:items-center lg:gap-3">
-          <label className="flex min-w-0 items-center gap-2 text-sm font-semibold leading-5 text-gray-800 dark:text-gray-100 lg:flex-1">
+          <label
+            htmlFor={`${name}-file-upload`}
+            className="flex min-w-0 items-center gap-2 text-sm font-semibold leading-5 text-gray-800 dark:text-gray-100 lg:flex-1"
+          >
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-white text-[#f84525] shadow-sm dark:bg-gray-900">
               <FiUploadCloud className="h-4 w-4" />
             </span>
@@ -234,14 +244,15 @@ const FileUploadField = ({
             <span className="min-w-0 flex-1 truncate rounded-md bg-white px-2.5 py-2 text-xs text-gray-600 ring-1 ring-gray-100 dark:bg-gray-900 dark:text-gray-300 dark:ring-gray-700">
               {fileName || "No file chosen"}
             </span>
-            <button
+            <DynamicButton
               type="button"
+              variant="primary"
               onClick={() => inputRef.current?.click()}
               disabled={disabled}
-              className="h-9 w-full shrink-0 rounded-md bg-[#f84525] px-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#de391a] disabled:opacity-60 sm:w-auto"
+              className="w-full shrink-0 rounded-md shadow-sm hover:bg-[#de391a] sm:w-auto"
             >
               Choose file
-            </button>
+            </DynamicButton>
           </div>
         </div>
         <p className="mt-2 border-t border-[#f1d7cf] pt-2 text-[11px] leading-4 text-gray-500 dark:border-gray-700 dark:text-gray-400">
@@ -268,14 +279,16 @@ const FileUploadField = ({
               </span>
             ) : null}
             {onCurrentAction ? (
-              <button
+              <DynamicButton
                 type="button"
+                variant="success"
+                size="xs"
                 onClick={onCurrentAction}
                 disabled={currentActionLoading}
-                className="shrink-0 cursor-pointer rounded-sm bg-green-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-green-700 disabled:cursor-wait disabled:opacity-60"
+                className="shrink-0 cursor-pointer rounded-sm px-2.5 py-1 disabled:cursor-wait"
               >
                 {currentActionLoading ? "Approving..." : currentActionLabel || "Approve"}
-              </button>
+              </DynamicButton>
             ) : null}
           </div>
         ) : null}
@@ -299,21 +312,25 @@ const FileUploadField = ({
             </div>
             {onPreviewCurrent ? (
               <div className="flex shrink-0 gap-2">
-                <button
+                <DynamicButton
                   type="button"
+                  variant="outline"
+                  size="xs"
                   onClick={onPreviewCurrent}
-                  className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-sm border border-[#ffd0c7] px-2.5 py-1 text-xs font-semibold text-[#f84525] hover:bg-[#fff1ed] dark:border-gray-600 dark:text-[#ff8066] dark:hover:bg-gray-800"
+                  className="shrink-0 cursor-pointer rounded-sm border-[#ffd0c7] px-2.5 py-1 text-[#f84525] hover:bg-[#fff1ed] dark:border-gray-600 dark:text-[#ff8066] dark:hover:bg-gray-800"
                 >
                   <FiEye /> Preview
-                </button>
+                </DynamicButton>
                 {onDownloadCurrent ? (
-                  <button
+                  <DynamicButton
                     type="button"
+                    variant="unstyled"
+                    size="xs"
                     onClick={onDownloadCurrent}
-                    className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-sm border border-blue-200 px-2.5 py-1 text-xs font-semibold text-blue-700 hover:bg-blue-50 dark:border-gray-600 dark:text-blue-300"
+                    className="shrink-0 cursor-pointer items-center gap-1 rounded-sm border border-blue-200 px-2.5 py-1 text-blue-700 hover:bg-blue-50 dark:border-gray-600 dark:text-blue-300"
                   >
                     <FiDownload /> Download
-                  </button>
+                  </DynamicButton>
                 ) : null}
               </div>
             ) : null}
@@ -340,21 +357,25 @@ const FileUploadField = ({
             </div>
             {onPreviewCurrent ? (
               <div className="flex shrink-0 gap-2">
-                <button
+                <DynamicButton
                   type="button"
+                  variant="outline"
+                  size="xs"
                   onClick={onPreviewCurrent}
-                  className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-sm border border-[#ffd0c7] px-2.5 py-1 text-xs font-semibold text-[#f84525] hover:bg-[#fff1ed] dark:border-gray-600 dark:text-[#ff8066] dark:hover:bg-gray-800"
+                  className="shrink-0 cursor-pointer rounded-sm border-[#ffd0c7] px-2.5 py-1 text-[#f84525] hover:bg-[#fff1ed] dark:border-gray-600 dark:text-[#ff8066] dark:hover:bg-gray-800"
                 >
                   <FiEye /> Preview
-                </button>
+                </DynamicButton>
                 {onDownloadCurrent ? (
-                  <button
+                  <DynamicButton
                     type="button"
+                    variant="unstyled"
+                    size="xs"
                     onClick={onDownloadCurrent}
-                    className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-sm border border-blue-200 px-2.5 py-1 text-xs font-semibold text-blue-700 hover:bg-blue-50 dark:border-gray-600 dark:text-blue-300"
+                    className="shrink-0 cursor-pointer items-center gap-1 rounded-sm border border-blue-200 px-2.5 py-1 text-blue-700 hover:bg-blue-50 dark:border-gray-600 dark:text-blue-300"
                   >
                     <FiDownload /> Download
-                  </button>
+                  </DynamicButton>
                 ) : null}
               </div>
             ) : null}
@@ -365,13 +386,15 @@ const FileUploadField = ({
         <span className="mt-1 text-xs text-gray-500 dark:text-gray-400">{fileName}</span>
       ) : null}
       {previewText && onPreview ? (
-        <button
+        <DynamicButton
           type="button"
+          variant="link"
+          size="none"
           onClick={onPreview}
           className="mt-1 cursor-pointer text-left text-xs text-[#f84525] underline dark:text-[#ff8066]"
         >
           {previewText}
-        </button>
+        </DynamicButton>
       ) : null}
       {sizeError || error ? (
         <span role="alert" className="mt-1 text-sm text-red-500 dark:text-red-400">

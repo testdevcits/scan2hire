@@ -167,6 +167,7 @@ export default function SalaryIncrementHistory({ employee, canEdit, onChanged })
           />
           {editingId ? (
             <InputField
+              field="number"
               label="New Planned Salary"
               name="newSalary"
               type="number"
@@ -183,6 +184,7 @@ export default function SalaryIncrementHistory({ employee, canEdit, onChanged })
           ) : (
             <>
               <InputField
+                field="number"
                 label="Increment Amount"
                 name="incrementAmount"
                 type="number"

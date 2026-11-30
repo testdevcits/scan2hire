@@ -2371,6 +2371,7 @@ const EmployeeDetail = () => {
                   />
                   {editForm.experienceType === "Experienced" ? (
                     <InputField
+                      field="number"
                       label="Total Experience (Years)"
                       name="totalExperienceYears"
                       type="number"

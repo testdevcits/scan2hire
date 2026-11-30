@@ -1,4 +1,3 @@
-import "../styles/utilities.css";
 import AppRouter from "./router/index";
 
 function App() {

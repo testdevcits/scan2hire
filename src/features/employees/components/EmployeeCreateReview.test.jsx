@@ -4,12 +4,12 @@ import { employeeCreateDocumentFields } from "../../documents/utils/employeeDocu
 
 test("review lists every upload field even when no files are selected", () => {
   render(<EmployeeCreateReview form={{}} onEdit={jest.fn()} />);
-  const section = screen.getByRole("heading", { name: "Step 5: Documents" }).closest("section");
+  const section = screen.getByRole("region", { name: "Step 5: Documents" });
   expect(employeeCreateDocumentFields).toHaveLength(10);
   for (const [, label] of employeeCreateDocumentFields) {
-    const row = within(section).getByText(label).closest("div");
-    expect(within(row).getByText("Not uploaded")).toBeTruthy();
+    expect(within(section).getByText(label)).toBeInTheDocument();
   }
+  expect(within(section).getAllByText("Not uploaded")).toHaveLength(11);
   expect(within(section).getByText("Employee Photo")).toBeTruthy();
   expect(within(section).queryByText("Previous Employment")).toBeNull();
 });
@@ -34,7 +34,7 @@ test("review maps each previous company document and salary slip", () => {
       onEdit={jest.fn()}
     />
   );
-  const section = screen.getByRole("heading", { name: "Step 5: Documents" }).closest("section");
+  const section = screen.getByRole("region", { name: "Step 5: Documents" });
   expect(within(section).getByText("statement.pdf")).toBeTruthy();
   expect(within(section).getByText("january.pdf, february.pdf")).toBeTruthy();
 });

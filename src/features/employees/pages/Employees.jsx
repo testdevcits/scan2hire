@@ -126,7 +126,7 @@ function Employees() {
                     >
                       <img
                         src={selectedEmployee.documents.photo.url}
-                        alt="Employee Photo"
+                        alt={selectedEmployee.name || "Employee"}
                         className="w-full h-full object-cover"
                       />
                     </button>

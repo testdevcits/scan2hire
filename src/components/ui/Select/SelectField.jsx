@@ -2,11 +2,12 @@ import React from "react";
 import { resolveInputClasses } from "../Input/inputConfig";
 
 const SelectField = ({
+  id,
   label,
   name,
   value,
   onChange,
-  options,
+  options = [],
   error,
   required,
   placeholder = "Select",
@@ -14,18 +15,34 @@ const SelectField = ({
   size = "md",
   variant = "default",
   shape = "square",
+  disabled = false,
+  className = "",
+  selectClassName = "",
+  onBlur,
+  ...props
 }) => {
+  const selectId = id || name;
   return (
-    <div className="flex flex-col min-w-0">
-      <label className="font-medium text-sm text-gray-700 dark:text-gray-200 sm:text-base">
-        {label} {required && <span className="text-red-500">*</span>}
-      </label>
+    <div className={`flex min-w-0 flex-col ${className}`}>
+      {label && (
+        <label
+          htmlFor={selectId}
+          className="text-sm font-medium text-gray-700 dark:text-gray-200 sm:text-base"
+        >
+          {label} {required && <span className="text-red-500">*</span>}
+        </label>
+      )}
       <select
+        {...props}
+        id={selectId}
         name={name}
         value={value}
         onChange={onChange}
+        onBlur={onBlur}
+        disabled={disabled}
         aria-invalid={Boolean(error)}
-        className={resolveInputClasses({ variant, size, shape, error })}
+        aria-describedby={error && selectId ? `${selectId}-error` : undefined}
+        className={resolveInputClasses({ variant, size, shape, error, className: selectClassName })}
       >
         {showPlaceholder && !value && <option value="">{placeholder}</option>}
         {options.map((option) => {
@@ -38,7 +55,15 @@ const SelectField = ({
           );
         })}
       </select>
-      {error && <span className="text-red-500 text-sm mt-1">{error}</span>}
+      {error && (
+        <span
+          id={selectId ? `${selectId}-error` : undefined}
+          role="alert"
+          className="mt-1 text-sm text-red-500"
+        >
+          {error?.message || error}
+        </span>
+      )}
     </div>
   );
 };

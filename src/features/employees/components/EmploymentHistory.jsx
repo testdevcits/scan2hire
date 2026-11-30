@@ -65,10 +65,11 @@ export default function EmploymentHistory({
       {companies.map((company, index) => (
         <section
           key={company.id || index}
+          aria-labelledby={`employment-company-${company.id || index}`}
           className="space-y-3 border-b border-gray-200 py-3 dark:border-gray-700"
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h4 className="font-semibold">
+            <h4 id={`employment-company-${company.id || index}`} className="font-semibold">
               {company.companyName || `Company ${index + 1}`}{" "}
               {company.isLastCompany && (
                 <span className="ml-2 text-xs text-[#f84525]">Last company</span>

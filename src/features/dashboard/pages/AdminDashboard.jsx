@@ -184,17 +184,14 @@ const AdminDashboard = () => {
 
   return (
     <div className="space-y-3">
-      <section className="overflow-hidden rounded-xl border border-[#f1ddd7] bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900">
+      <section className="overflow-hidden rounded-lg border border-[#f1ddd7] bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900">
         <div className="grid lg:grid-cols-[1fr_auto]">
           <div className="relative overflow-hidden p-4 sm:p-5">
             <div className="absolute -right-16 -top-20 h-44 w-44 rounded-full bg-[#f84525]/10" />
             <div className="relative">
-              <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#f84525]">
-                Super Admin
-              </p>
-              <h1 className="mt-1 text-2xl font-bold text-gray-950 dark:text-white sm:text-[28px]">
+              <h2 className="mt-1 text-xl font-bold text-gray-950 dark:text-white text-3xl">
                 Operations Dashboard
-              </h1>
+              </h2>
               <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
                 One clear view of people, hiring, attendance and approvals.
               </p>
@@ -216,8 +213,15 @@ const AdminDashboard = () => {
             </div>
           </div>
           <div className="flex items-center gap-2 border-t border-[#f1ddd7] p-3 lg:border-l lg:border-t-0 dark:border-gray-800">
-            <DynamicButton text="Manage Candidates" onClick={() => navigate("/admin/candidates")} />
             <DynamicButton
+              shape="rounded"
+              size="sm"
+              text="Manage Candidates"
+              onClick={() => navigate("/admin/candidates")}
+            />
+            <DynamicButton
+              size="sm"
+              shape="rounded"
               text="Open Reports"
               variant="secondary"
               onClick={() => navigate("/admin/reports")}
@@ -395,7 +399,11 @@ const AdminDashboard = () => {
               <h2 className="font-semibold text-base">Attendance Status</h2>
               <p className="text-xs text-gray-500 mt-0.5">This month attendance distribution</p>
             </div>
-            <DynamicButton text="Reports" variant="secondary" onClick={() => navigate("/admin/reports")} />
+            <DynamicButton
+              text="Reports"
+              variant="secondary"
+              onClick={() => navigate("/admin/reports")}
+            />
           </div>
           <div className="h-56">
             <TrendAreaChart

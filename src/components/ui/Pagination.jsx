@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import CustomDropdown from "./Select/CustomDropdown";
+import { DynamicButton } from "./Button";
 
 const pageSizeOptions = [10, 20, 50, 100];
 
@@ -53,22 +54,26 @@ const Pagination = ({ page, pageSize, setPage, setPageSize, totalItems, totalPag
         <span className="text-sm text-gray-500 dark:text-gray-400">
           Page {page} of {totalPages}
         </span>
-        <button
+        <DynamicButton
           type="button"
+          variant="secondary"
+          size="sm"
           disabled={page <= 1}
           onClick={() => setPage((current) => Math.max(1, current - 1))}
-          className="rounded-sm border border-gray-200 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 transition hover:border-[#f84525] hover:text-[#f84525] disabled:cursor-not-allowed disabled:opacity-40 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:hover:text-orange-300"
+          className="hover:border-[#f84525] hover:text-[#f84525] disabled:opacity-40 dark:hover:text-orange-300"
         >
           Previous
-        </button>
-        <button
+        </DynamicButton>
+        <DynamicButton
           type="button"
+          variant="secondary"
+          size="sm"
           disabled={page >= totalPages}
           onClick={() => setPage((current) => Math.min(totalPages, current + 1))}
-          className="rounded-sm border border-gray-200 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 transition hover:border-[#f84525] hover:text-[#f84525] disabled:cursor-not-allowed disabled:opacity-40 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:hover:text-orange-300"
+          className="hover:border-[#f84525] hover:text-[#f84525] disabled:opacity-40 dark:hover:text-orange-300"
         >
           Next
-        </button>
+        </DynamicButton>
       </div>
     </div>
   );

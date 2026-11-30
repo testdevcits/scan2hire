@@ -1,6 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { FiChevronDown, FiSearch, FiX } from "react-icons/fi";
+import { DynamicButton } from "../Button";
+import { DynamicInput } from "../Input";
 
 const normalizeOption = (option) =>
   typeof option === "string"
@@ -35,6 +37,7 @@ const CustomDropdown = ({
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [portalStyle, setPortalStyle] = useState(null);
+  const controlId = useId();
 
   const normalizedOptions = useMemo(() => options.map(normalizeOption), [options]);
   const selectedOption = normalizedOptions.find((option) => String(option.value) === String(value));
@@ -114,34 +117,154 @@ const CustomDropdown = ({
     setSearch("");
   };
 
+  const menuOptions = (
+    <>
+      {showPlaceholder && (
+        <DynamicButton
+          type="button"
+          variant="unstyled"
+          size="none"
+          shape="none"
+          onClick={() => selectOption("")}
+          style={{ justifyContent: "flex-start", textAlign: "left" }}
+          className={`flex w-full justify-start whitespace-normal px-3 py-2 text-left text-sm hover:bg-[#fff5f3] hover:text-[#f84525] dark:hover:bg-orange-950/40 ${!value ? "bg-[#fff5f3] font-semibold text-[#f84525] dark:bg-orange-950/40 dark:text-orange-300" : "text-gray-500 dark:text-gray-400"}`}
+        >
+          {placeholder}
+        </DynamicButton>
+      )}
+      {filteredOptions.length === 0 ? (
+        <p className="px-3 py-3 text-sm text-gray-500 dark:text-gray-400">No options found</p>
+      ) : (
+        filteredOptions.map((option) => (
+          <DynamicButton
+            key={option.value}
+            type="button"
+            variant="unstyled"
+            size="none"
+            shape="none"
+            onClick={() => selectOption(option.value)}
+            style={{ justifyContent: "flex-start", textAlign: "left" }}
+            className={`flex w-full justify-start whitespace-normal px-3 py-2 text-left text-sm hover:bg-[#fff5f3] hover:text-[#f84525] dark:hover:bg-orange-950/40 ${String(value) === String(option.value) ? "bg-[#fff5f3] font-semibold text-[#f84525] dark:bg-orange-950/40 dark:text-orange-300" : "text-gray-700 dark:text-gray-200"}`}
+            role="option"
+            aria-selected={String(value) === String(option.value)}
+          >
+            {option.label}
+          </DynamicButton>
+        ))
+      )}
+    </>
+  );
+
+  const menuContent = (
+    <>
+      {searchable && (
+        <div className="relative border-b border-gray-100 p-2 dark:border-gray-700">
+          <FiSearch className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-400" />
+          <DynamicInput
+            unwrapped
+            ref={searchRef}
+            size="sm"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            style={{ paddingLeft: "2.25rem" }}
+            aria-label="Search options"
+            inputClassName="w-full rounded-sm border border-gray-200 py-2 pl-9 pr-8 text-sm focus:border-[#f84525] focus:ring-2 focus:ring-[#f84525]/10"
+            placeholder="Search"
+          />
+          {search && (
+            <DynamicButton
+              type="button"
+              variant="unstyled"
+              size="icon"
+              onClick={() => setSearch("")}
+              className="absolute right-4 top-1/2 h-7 w-7 min-h-0 -translate-y-1/2 rounded-sm p-1 text-gray-400 hover:text-gray-700"
+              aria-label="Clear search"
+            >
+              <FiX />
+            </DynamicButton>
+          )}
+        </div>
+      )}
+      <div
+        className="overflow-y-auto py-1"
+        style={{
+          maxHeight: portalMenu
+            ? portalStyle
+              ? Math.max(64, portalStyle.maxHeight - (searchable ? 54 : 0))
+              : 360
+            : "30rem",
+        }}
+        role="listbox"
+      >
+        {menuOptions}
+      </div>
+    </>
+  );
+
   return (
-    <label
+    <div
       ref={wrapperRef}
-      className={`relative text-sm font-medium ${compact ? "inline-flex items-center gap-2" : "block"} ${className}`}
+      className={`relative flex min-w-0 flex-col ${compact ? "inline-flex items-center gap-2" : ""} ${className}`}
     >
       {label ? (
-        <span
-          className={`mb-1 block text-left text-sm font-medium text-gray-700 dark:text-gray-200 sm:text-base ${labelClassName}`}
+        <label
+          id={`${controlId}-label`}
+          htmlFor={`${controlId}-trigger`}
+          className={`text-sm font-medium text-gray-700 dark:text-gray-200 ${labelClassName}`}
         >
           {label} {required && <span className="text-red-500">*</span>}
-        </span>
+        </label>
       ) : null}
-      <button
-        ref={buttonRef}
-        type="button"
-        disabled={disabled}
-        onClick={() => setOpen((current) => !current)}
-        className={`${compact ? "min-h-9 min-w-[72px] px-2.5 py-1.5" : "h-10 w-full px-3 py-2"} ${buttonClassName} flex items-center justify-between gap-2 rounded-sm border bg-white text-left text-sm text-gray-900 transition-colors focus:border-[#f84525] focus:outline-none focus:ring-2 focus:ring-[#f84525]/10 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 ${
-          error ? "border-red-500" : "border-gray-300"
-        }`}
-        aria-haspopup="listbox"
-        aria-expanded={open}
-      >
-        <span className={`min-w-0 truncate ${displayValue ? "text-gray-900" : "text-gray-400"}`}>
-          {displayValue || placeholder}
-        </span>
-        <FiChevronDown className={`shrink-0 transition-transform ${open ? "rotate-180" : ""}`} />
-      </button>
+      <div className="relative mt-1">
+        <DynamicButton
+          ref={buttonRef}
+          id={`${controlId}-trigger`}
+          type="button"
+          disabled={disabled}
+          onClick={() => setOpen((current) => !current)}
+          variant="unstyled"
+          size="none"
+          shape="square"
+          className={`flex w-full min-w-0 items-center justify-between gap-2 text-left text-sm font-normal transition-colors ${
+            compact ? "min-w-[72px]" : ""
+          } ${buttonClassName}`}
+          style={{
+            height: "40px",
+            minHeight: "40px",
+            padding: "8px 12px",
+            border: error ? "1px solid #ef4444" : "1px solid #d1d5db",
+            borderRadius: "2px",
+            backgroundColor: disabled ? "#f3f4f6" : "#ffffff",
+            color: "#111827",
+            boxSizing: "border-box",
+          }}
+          aria-haspopup="listbox"
+          aria-expanded={open}
+          aria-labelledby={label ? `${controlId}-label` : undefined}
+          aria-required={required}
+          aria-invalid={Boolean(error)}
+          aria-describedby={error ? `${controlId}-error` : undefined}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") {
+              setOpen(false);
+              setSearch("");
+            } else if (event.key === "ArrowDown" && !open) {
+              event.preventDefault();
+              setOpen(true);
+            }
+          }}
+        >
+          <span
+            className={`min-w-0 truncate ${
+              displayValue ? "text-gray-900 dark:text-gray-100" : "text-gray-400"
+            }`}
+          >
+            {displayValue || placeholder}
+          </span>
+
+          <FiChevronDown className={`shrink-0 transition-transform ${open ? "rotate-180" : ""}`} />
+        </DynamicButton>
+      </div>
 
       {open &&
         !disabled &&
@@ -152,71 +275,7 @@ const CustomDropdown = ({
               style={portalStyle || { visibility: "hidden" }}
               className="z-[160] overflow-hidden rounded-sm border border-gray-200 bg-white shadow-xl dark:border-gray-700 dark:bg-gray-800"
             >
-              {searchable && (
-                <div className="relative border-b border-gray-100 p-2">
-                  <FiSearch className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-400" />
-                  <input
-                    ref={searchRef}
-                    value={search}
-                    onChange={(event) => setSearch(event.target.value)}
-                    className="w-full rounded-sm border border-gray-200 py-2 pl-9 pr-8 text-sm focus:border-[#f84525] focus:outline-none focus:ring-2 focus:ring-[#f84525]/10"
-                    placeholder="Search"
-                  />
-                  {search && (
-                    <button
-                      type="button"
-                      onClick={() => setSearch("")}
-                      className="absolute right-4 top-1/2 -translate-y-1/2 rounded-sm p-1 text-gray-400 hover:text-gray-700"
-                      aria-label="Clear search"
-                    >
-                      <FiX />
-                    </button>
-                  )}
-                </div>
-              )}
-              <div
-                className="overflow-y-auto py-1"
-                style={{
-                  maxHeight: portalStyle
-                    ? Math.max(64, portalStyle.maxHeight - (searchable ? 54 : 0))
-                    : 360,
-                }}
-                role="listbox"
-              >
-                {showPlaceholder && (
-                  <button
-                    type="button"
-                    onClick={() => selectOption("")}
-                    className={`block w-full px-3 py-2 text-left text-sm hover:bg-[#fff5f3] hover:text-[#f84525] dark:hover:bg-orange-950/40 ${
-                      !value
-                        ? "bg-[#fff5f3] font-semibold text-[#f84525] dark:bg-orange-950/40 dark:text-orange-300"
-                        : "text-gray-500 dark:text-gray-400"
-                    }`}
-                  >
-                    {placeholder}
-                  </button>
-                )}
-                {filteredOptions.length === 0 ? (
-                  <p className="px-3 py-3 text-sm text-gray-500">No options found</p>
-                ) : (
-                  filteredOptions.map((option) => (
-                    <button
-                      key={option.value}
-                      type="button"
-                      onClick={() => selectOption(option.value)}
-                      className={`block w-full px-3 py-2 text-left text-sm hover:bg-[#fff5f3] hover:text-[#f84525] dark:hover:bg-orange-950/40 ${
-                        String(value) === String(option.value)
-                          ? "bg-[#fff5f3] font-semibold text-[#f84525] dark:bg-orange-950/40 dark:text-orange-300"
-                          : "text-gray-700 dark:text-gray-200"
-                      }`}
-                      role="option"
-                      aria-selected={String(value) === String(option.value)}
-                    >
-                      {option.label}
-                    </button>
-                  ))
-                )}
-              </div>
+              {menuContent}
             </div>,
             document.body
           )
@@ -225,59 +284,15 @@ const CustomDropdown = ({
             ref={menuRef}
             className={`absolute z-50 overflow-hidden rounded-sm border border-gray-200 bg-white shadow-xl dark:border-gray-700 dark:bg-gray-800 ${compact ? "right-0 min-w-full" : "left-0 right-0"} ${placement === "top" ? "bottom-full mb-1" : "top-full mt-1"}`}
           >
-            {searchable && (
-              <div className="relative border-b border-gray-100 p-2">
-                <FiSearch className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-400" />
-                <input
-                  ref={searchRef}
-                  value={search}
-                  onChange={(event) => setSearch(event.target.value)}
-                  className="w-full rounded-sm border border-gray-200 py-2 pl-9 pr-8 text-sm focus:border-[#f84525] focus:outline-none focus:ring-2 focus:ring-[#f84525]/10"
-                  placeholder="Search"
-                />
-                {search && (
-                  <button
-                    type="button"
-                    onClick={() => setSearch("")}
-                    className="absolute right-4 top-1/2 -translate-y-1/2 rounded-sm p-1 text-gray-400 hover:text-gray-700"
-                    aria-label="Clear search"
-                  >
-                    <FiX />
-                  </button>
-                )}
-              </div>
-            )}
-            <div className="max-h-[30rem] overflow-y-auto py-1" role="listbox">
-              {showPlaceholder && (
-                <button
-                  type="button"
-                  onClick={() => selectOption("")}
-                  className={`block w-full px-3 py-2 text-left text-sm hover:bg-[#fff5f3] hover:text-[#f84525] dark:hover:bg-orange-950/40 ${!value ? "bg-[#fff5f3] font-semibold text-[#f84525] dark:bg-orange-950/40 dark:text-orange-300" : "text-gray-500 dark:text-gray-400"}`}
-                >
-                  {placeholder}
-                </button>
-              )}
-              {filteredOptions.length === 0 ? (
-                <p className="px-3 py-3 text-sm text-gray-500">No options found</p>
-              ) : (
-                filteredOptions.map((option) => (
-                  <button
-                    key={option.value}
-                    type="button"
-                    onClick={() => selectOption(option.value)}
-                    className={`block w-full px-3 py-2 text-left text-sm hover:bg-[#fff5f3] hover:text-[#f84525] dark:hover:bg-orange-950/40 ${String(value) === String(option.value) ? "bg-[#fff5f3] font-semibold text-[#f84525] dark:bg-orange-950/40 dark:text-orange-300" : "text-gray-700 dark:text-gray-200"}`}
-                    role="option"
-                    aria-selected={String(value) === String(option.value)}
-                  >
-                    {option.label}
-                  </button>
-                ))
-              )}
-            </div>
+            {menuContent}
           </div>
         ))}
-      {error ? <span className="mt-1 block text-xs text-red-500">{error}</span> : null}
-    </label>
+      {error ? (
+        <span id={`${controlId}-error`} className="mt-1 block text-xs text-red-500" role="alert">
+          {error}
+        </span>
+      ) : null}
+    </div>
   );
 };
 

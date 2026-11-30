@@ -26,6 +26,7 @@ const SearchInput = ({
         value={value}
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
+        style={{ paddingLeft: "2.25rem", paddingRight: "2.25rem" }}
         className={resolveInputClasses({
           variant,
           size,

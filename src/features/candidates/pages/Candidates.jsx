@@ -1,24 +1,33 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useContext } from "react";
 import { useNavigate } from "react-router-dom";
 import { FiCheckCircle } from "react-icons/fi";
+
 import { useCandidate } from "../../../contexts/CandidateContext";
+import { AuthContext } from "../../../contexts/AuthContext";
+
+import PageContainer from "../../../components/layout/PageContainer";
+import PageIntroBanner from "../../../components/layout/PageIntroBanner";
 import CommonTable from "../../../components/ui/Table/CommonTable";
 import EmptyState from "../../../components/ui/EmptyState";
 import Pagination from "../../../components/ui/Pagination";
 import TableToolbar from "../../../components/ui/Table/TableToolbar";
 import ViewSwitcher from "../../../components/ui/ViewSwitcher";
-import { AuthContext } from "../../../contexts/AuthContext";
-import { useContext } from "react";
+
 import { roundLabels } from "../candidateInterview";
 
 const formatDayKey = (candidate) => {
   const value = candidate.updatedAt || candidate.createdAt;
+
   if (!value) return "unknown";
+
   const date = new Date(value);
+
   if (Number.isNaN(date.getTime())) return "unknown";
+
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");
+
   return `${year}-${month}-${day}`;
 };
 
@@ -26,6 +35,7 @@ function Candidates() {
   const { candidates, loading, error, pagination, fetchCandidates } = useCandidate();
   const navigate = useNavigate();
   const { user } = useContext(AuthContext);
+
   const [viewMode, setViewMode] = useState("day");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
@@ -38,6 +48,7 @@ function Candidates() {
       },
       search.trim() ? 250 : 0
     );
+
     return () => window.clearTimeout(timer);
   }, [fetchCandidates, page, pageSize, search]);
 
@@ -49,7 +60,10 @@ function Candidates() {
         render: (value, row) => (
           <span className="inline-flex items-center gap-1.5">
             {row.otpVerified && (
-              <FiCheckCircle aria-label="Verified" className="h-4 w-4 shrink-0 text-[#f84525]" />
+              <FiCheckCircle
+                aria-label="Verified"
+                className="h-4 w-4 shrink-0 text-[#f84525]"
+              />
             )}
             {value || "N/A"}
           </span>
@@ -80,7 +94,11 @@ function Candidates() {
         header: "Experience",
         accessor: "experience",
         render: (value, row) =>
-          row.experienceType === "fresher" ? "Fresher" : value == null ? "N/A" : `${value} yrs`,
+          row.experienceType === "fresher"
+            ? "Fresher"
+            : value == null
+              ? "N/A"
+              : `${value} yrs`,
       },
     ],
     []
@@ -150,23 +168,21 @@ function Candidates() {
   );
 
   return (
-    <div className="space-y-4 p-2">
-      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold">Interview Candidates</h1>
-          <p className="text-sm text-gray-500">
-            Candidates are grouped by interview/update day for easy interview handling.
-          </p>
-        </div>
-        <ViewSwitcher
-          value={viewMode}
-          onChange={setViewMode}
-          options={[
-            { value: "day", label: "Day Wise" },
-            { value: "table", label: "Table" },
-          ]}
-        />
-      </div>
+    <PageContainer className="space-y-4">
+      <PageIntroBanner
+        title="Interview Candidates"
+        description="Candidates are grouped by interview/update day for easy interview handling."
+        actions={
+          <ViewSwitcher
+            value={viewMode}
+            onChange={setViewMode}
+            options={[
+              { value: "day", label: "Day Wise" },
+              { value: "table", label: "Table" },
+            ]}
+          />
+        }
+      />
 
       {error && (
         <EmptyState
@@ -201,60 +217,64 @@ function Candidates() {
           loadingText="Fetching candidates..."
         />
       ) : (
-        <>
-          <div className="overflow-hidden rounded-sm border border-gray-100 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900">
-            {toolbar}
-            {loading ? (
-              <div className="py-6 text-center text-sm text-gray-500" role="status">
-                Fetching candidates...
-              </div>
-            ) : sortedDays.length === 0 ? (
-              <EmptyState
-                text={
-                  error && candidates.length === 0
-                    ? "Candidate list unavailable."
-                    : candidates.length
-                      ? "No candidates match your search."
-                      : "No candidates found."
-                }
-              />
-            ) : (
-              <div className="space-y-4 p-3">
-                {sortedDays.map((day) => (
-                  <section
-                    key={day}
-                    className="overflow-hidden rounded-sm border border-gray-100 dark:border-gray-800"
-                  >
-                    <div className="flex items-center justify-between border-b bg-gray-50 px-4 py-3 dark:border-gray-800 dark:bg-gray-800">
-                      <h2 className="font-semibold">
-                        {day === "unknown"
-                          ? "Date unavailable"
-                          : new Date(`${day}T00:00:00`).toLocaleDateString(undefined, {
-                              weekday: "long",
-                              day: "numeric",
-                              month: "short",
-                              year: "numeric",
-                            })}
-                      </h2>
-                      <span className="rounded-sm bg-[#fff5f3] px-2 py-1 text-xs font-semibold text-[#f84525] dark:bg-[#f84525]/10">
-                        {groupedCandidates[day].length} Candidates
-                      </span>
-                    </div>
-                    <CommonTable
-                      columns={columns}
-                      data={groupedCandidates[day]}
-                      actions={actions}
-                      showPagination={false}
-                    />
-                  </section>
-                ))}
-              </div>
-            )}
-            {!loading && !error && sortedDays.length > 0 && <Pagination {...paginationControls} />}
-          </div>
-        </>
+        <div className="overflow-hidden rounded-sm border border-gray-100 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900">
+          {toolbar}
+
+          {loading ? (
+            <div className="py-6 text-center text-sm text-gray-500" role="status">
+              Fetching candidates...
+            </div>
+          ) : sortedDays.length === 0 ? (
+            <EmptyState
+              text={
+                error && candidates.length === 0
+                  ? "Candidate list unavailable."
+                  : candidates.length
+                    ? "No candidates match your search."
+                    : "No candidates found."
+              }
+            />
+          ) : (
+            <div className="space-y-4 p-3">
+              {sortedDays.map((day) => (
+                <section
+                  key={day}
+                  className="overflow-hidden rounded-sm border border-gray-100 dark:border-gray-800"
+                >
+                  <div className="flex items-center justify-between border-b bg-gray-50 px-4 py-3 dark:border-gray-800 dark:bg-gray-800">
+                    <h2 className="font-semibold">
+                      {day === "unknown"
+                        ? "Date unavailable"
+                        : new Date(`${day}T00:00:00`).toLocaleDateString(undefined, {
+                            weekday: "long",
+                            day: "numeric",
+                            month: "short",
+                            year: "numeric",
+                          })}
+                    </h2>
+
+                    <span className="rounded-sm bg-[#fff5f3] px-2 py-1 text-xs font-semibold text-[#f84525] dark:bg-[#f84525]/10">
+                      {groupedCandidates[day].length} Candidates
+                    </span>
+                  </div>
+
+                  <CommonTable
+                    columns={columns}
+                    data={groupedCandidates[day]}
+                    actions={actions}
+                    showPagination={false}
+                  />
+                </section>
+              ))}
+            </div>
+          )}
+
+          {!loading && !error && sortedDays.length > 0 && (
+            <Pagination {...paginationControls} />
+          )}
+        </div>
       )}
-    </div>
+    </PageContainer>
   );
 }
 

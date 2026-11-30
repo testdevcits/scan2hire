@@ -16,6 +16,9 @@ export const newEmployment = (isLastCompany = false) => ({
   isLastCompany,
   documents: {},
 });
+export const qualificationHasSpecialization = (level = "") =>
+  !/^(10(?:th|ᵗʰ)?|tenth)\b/i.test(String(level).trim());
+
 export const experienceError = (form, documents = true) => {
   if (form.experienceType !== "Experienced") return "";
   if (!Number.isFinite(Number(form.totalExperienceYears)) || Number(form.totalExperienceYears) <= 0)

@@ -74,14 +74,14 @@ test("bank and salary single PDF fields move to the selected last company", () =
     return <EmploymentHistory documents form={form} setForm={setForm} onFiles={jest.fn()} />;
   }
   render(<Harness />);
-  const first = screen.getByRole("heading", { name: "Company A" }).closest("section");
+  const first = screen.getByRole("region", { name: "Company A" });
   expect(within(first).queryByText("Bank Statement (Last 3 Months)")).toBeNull();
   fireEvent.click(within(first).getByRole("radio"));
   expect(within(first).getByText("Bank Statement (Last 3 Months)")).toBeTruthy();
-  const second = screen.getByRole("heading", { name: "Company B" }).closest("section");
+  const second = screen.getByRole("region", { name: "Company B" });
   expect(within(second).queryByText("Salary Slips (Last 3 Months)")).toBeNull();
-  const pdfInputs = first.querySelectorAll('input[type="file"][accept=".pdf"]');
-  expect(pdfInputs).toHaveLength(2);
-  expect(pdfInputs[0].multiple).toBe(false);
-  expect(pdfInputs[1].multiple).toBe(true);
+  const bankStatementInput = within(first).getByLabelText("Bank Statement (Last 3 Months)");
+  const salarySlipsInput = within(first).getByLabelText("Salary Slips (Last 3 Months)");
+  expect(bankStatementInput).not.toHaveAttribute("multiple");
+  expect(salarySlipsInput).toHaveAttribute("multiple");
 });

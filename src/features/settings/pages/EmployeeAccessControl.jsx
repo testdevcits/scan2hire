@@ -72,7 +72,7 @@ const RolePill = ({ tone, text }) => {
 // shared card shell
 const Card = ({ className = "", children }) => (
   <div
-    className={`bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-2xl shadow-sm ${className}`}
+    className={`bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-lg shadow-sm ${className}`}
   >
     {children}
   </div>

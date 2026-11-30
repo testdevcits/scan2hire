@@ -7,6 +7,9 @@ import CommonLoader from "../../../components/ui/CommonLoader";
 import { useToast } from "../../../contexts/ToastContext";
 import CustomDropdown from "../../../components/ui/Select/CustomDropdown";
 
+import PageContainer from "../../../components/layout/PageContainer";
+import PageIntroBanner from "../../../components/layout/PageIntroBanner";
+
 const profileModules = [
   ["profile", "Profile", ["view"], { view: "View Profile" }],
   ["profilePersonal", "Personal Details", ["view"], { view: "View Personal Details" }],
@@ -25,6 +28,7 @@ const profileModules = [
     },
   ],
 ];
+
 const employeeModules = [
   ["dashboard", "Dashboard"],
   ["attendance", "Attendance"],
@@ -48,6 +52,7 @@ const employeeModules = [
   ["credentials", "Credentials"],
   ["settings", "Settings"],
 ];
+
 const teamLeadModules = [
   ["dashboard", "Dashboard"],
   ["yourTeam", "Your Team"],
@@ -78,7 +83,10 @@ export default function EmployeeModuleAccess({
   title = "Employee Role & Access",
 }) {
   const { authApi, hrApi } = useApi();
+  const toast = useToast();
+
   const modules = role === "teamlead" ? teamLeadModules : employeeModules;
+
   const initial = Object.fromEntries(
     modules.map(([key]) => [
       key,
@@ -89,6 +97,7 @@ export default function EmployeeModuleAccess({
           : { view: true, edit: true },
     ])
   );
+
   const [permissions, setPermissions] = useState(initial);
   const [savedPermissions, setSavedPermissions] = useState(initial);
   const [saving, setSaving] = useState(false);
@@ -98,8 +107,11 @@ export default function EmployeeModuleAccess({
   const [personal, setPersonal] = useState(initial);
   const [selectedRole, setSelectedRole] = useState(role);
   const [savingPersonal, setSavingPersonal] = useState(false);
+  const [loading, setLoading] = useState(true);
+
   const openDrawer = () => {
     setDrawer(true);
+
     hrApi
       .getEmployees({ limit: 100 })
       .then((r) =>
@@ -113,25 +125,35 @@ export default function EmployeeModuleAccess({
       )
       .catch(() => setEmployees([]));
   };
+
   const selectEmployee = (employee) => {
     setSelected(employee);
+
     setSelectedRole(
       employee.user?.role === "teamlead" || employee.workRole === "teamlead"
         ? "teamlead"
         : "employee"
     );
+
     setPersonal(
       Object.fromEntries(
-        modules.map(([key]) => [key, employee.user?.moduleAccess?.[key] || permissions[key]])
+        modules.map(([key]) => [
+          key,
+          employee.user?.moduleAccess?.[key] || permissions[key],
+        ])
       )
     );
   };
+
   const savePersonal = async () => {
     if (!selected?.user?._id) return;
+
     setSavingPersonal(true);
+
     try {
       await authApi.updateEmployeeRole(selected.user._id, selectedRole);
       await authApi.updateEmployeeModuleAccess(selected.user._id, personal);
+
       toast.success("Role and access updated");
       setDrawer(false);
     } catch (err) {
@@ -140,31 +162,37 @@ export default function EmployeeModuleAccess({
       setSavingPersonal(false);
     }
   };
-  const [loading, setLoading] = useState(true);
-  const toast = useToast();
+
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
     authApi
       .getDefaultEmployeeModuleAccess(role)
       .then((res) => {
         const saved = res.data.data?.moduleAccess;
+
         if (saved) {
           const next = Object.fromEntries(
             modules.map(([key]) => [key, saved[key] || initial[key]])
           );
+
           setPermissions(next);
           setSavedPermissions(next);
         }
       })
-      .catch((err) => toast.error(err.response?.data?.message || "Unable to load employee access"))
+      .catch((err) =>
+        toast.error(err.response?.data?.message || "Unable to load employee access")
+      )
       .finally(() => setLoading(false));
   }, [role, toast]);
+
   const save = async () => {
     if (JSON.stringify(permissions) === JSON.stringify(savedPermissions)) {
       toast.info("No changes to save");
       return;
     }
+
     setSaving(true);
+
     try {
       await authApi.updateDefaultEmployeeModuleAccess(permissions, role);
       setSavedPermissions(permissions);
@@ -175,42 +203,49 @@ export default function EmployeeModuleAccess({
       setSaving(false);
     }
   };
+
   return (
-    <div className="space-y-4 p-0">
-      <div className="flex items-start justify-between">
-        <div>
-          <h1 className="text-lg font-semibold text-gray-900 md:text-xl">{title}</h1>
-          <p className="mt-1 text-xs text-gray-500 md:text-sm">
-            Set default access for all employees, or add a personal override.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={openDrawer}
-          className="rounded bg-[#f84525] px-4 py-2 text-sm font-semibold text-white"
-        >
-          Manage Individual Access
-        </button>
-      </div>
-      <div className="rounded border bg-white p-5">
+    <PageContainer className="space-y-4">
+      <PageIntroBanner
+        title={title}
+        description="Set default access for all employees, or add a personal override."
+        actions={
+          <button
+            type="button"
+            onClick={openDrawer}
+            className="rounded bg-[#f84525] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#e93d20]"
+          >
+            Manage Individual Access
+          </button>
+        }
+      />
+
+      <div className="rounded border bg-white p-5 dark:border-gray-800 dark:bg-gray-900">
         {loading ? (
           <CommonLoader text="Loading employee access..." />
         ) : (
           <>
-            <div className="mb-4 rounded bg-orange-50 p-3 text-sm text-orange-900">
+            <div className="mb-4 rounded bg-orange-50 p-3 text-sm text-orange-900 dark:bg-orange-950/30 dark:text-orange-200">
               These permissions apply to all employee accounts by default.
             </div>
+
             <ModulePermissionMatrix
               modules={modules}
               value={permissions}
-              onChange={(key, value) => setPermissions((current) => ({ ...current, [key]: value }))}
+              onChange={(key, value) =>
+                setPermissions((current) => ({
+                  ...current,
+                  [key]: value,
+                }))
+              }
             />
+
             <div className="mt-5 flex justify-end">
               <button
                 type="button"
                 disabled={saving}
                 onClick={save}
-                className="rounded bg-[#f84525] px-5 py-2 text-sm font-semibold text-white disabled:opacity-60"
+                className="rounded bg-[#f84525] px-5 py-2 text-sm font-semibold text-white transition hover:bg-[#e93d20] disabled:opacity-60"
               >
                 {saving ? "Saving..." : "Save Default Access"}
               </button>
@@ -218,18 +253,28 @@ export default function EmployeeModuleAccess({
           </>
         )}
       </div>
+
       {drawer && (
-        <div className="fixed inset-0 z-50 bg-black/20" onClick={() => setDrawer(false)}>
+        <div
+          className="fixed inset-0 z-50 bg-black/20"
+          onClick={() => setDrawer(false)}
+        >
           <aside
-            className="animate-slide-in-right absolute right-0 top-0 flex h-full w-full max-w-xl flex-col bg-white shadow-2xl"
+            className="animate-slide-in-right absolute right-0 top-0 flex h-full w-full max-w-xl flex-col bg-white shadow-2xl dark:bg-gray-900"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between border-b p-5">
+            <div className="flex items-center justify-between border-b p-5 dark:border-gray-800">
               <h2 className="text-lg font-semibold">Individual Employee Access</h2>
-              <button onClick={() => setDrawer(false)} className="text-xl">
+
+              <button
+                type="button"
+                onClick={() => setDrawer(false)}
+                className="text-xl text-gray-500 transition hover:text-gray-900 dark:hover:text-white"
+              >
                 ×
               </button>
             </div>
+
             <div className="flex-1 overflow-y-auto p-5">
               <CustomDropdown
                 label="Employee"
@@ -241,8 +286,11 @@ export default function EmployeeModuleAccess({
                 searchable
                 portalMenu
                 placeholder="Select employee"
-                onChange={(id) => selectEmployee(employees.find((e) => e._id === id))}
+                onChange={(id) =>
+                  selectEmployee(employees.find((e) => e._id === id))
+                }
               />
+
               <div className="mt-5">
                 <CustomDropdown
                   label="Role"
@@ -254,30 +302,44 @@ export default function EmployeeModuleAccess({
                   ]}
                   onChange={setSelectedRole}
                 />
+
                 {selected ? (
                   <>
                     <p className="mb-3 font-semibold">{selected.name} access</p>
+
                     <ModulePermissionMatrix
                       modules={modules}
                       value={personal}
                       onChange={(key, value) =>
-                        setPersonal((current) => ({ ...current, [key]: value }))
+                        setPersonal((current) => ({
+                          ...current,
+                          [key]: value,
+                        }))
                       }
                     />
                   </>
                 ) : (
-                  <p className="text-sm text-gray-500">Select an employee to customize access.</p>
+                  <p className="text-sm text-gray-500">
+                    Select an employee to customize access.
+                  </p>
                 )}
               </div>
             </div>
-            <div className="flex justify-end gap-2 border-t bg-gray-50 p-4">
-              <button onClick={() => setDrawer(false)} className="rounded border px-4 py-2">
+
+            <div className="flex justify-end gap-2 border-t bg-gray-50 p-4 dark:border-gray-800 dark:bg-gray-800">
+              <button
+                type="button"
+                onClick={() => setDrawer(false)}
+                className="rounded border px-4 py-2 text-sm transition hover:bg-gray-100 dark:border-gray-700 dark:hover:bg-gray-700"
+              >
                 Cancel
               </button>
+
               <button
+                type="button"
                 disabled={!selected || savingPersonal}
                 onClick={savePersonal}
-                className="rounded bg-[#f84525] px-4 py-2 text-white"
+                className="rounded bg-[#f84525] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#e93d20] disabled:opacity-60"
               >
                 {savingPersonal ? "Saving..." : "Save Employee Access"}
               </button>
@@ -285,6 +347,6 @@ export default function EmployeeModuleAccess({
           </aside>
         </div>
       )}
-    </div>
+    </PageContainer>
   );
 }

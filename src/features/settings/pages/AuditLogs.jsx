@@ -7,6 +7,8 @@ import DateRangePicker from "../../../components/ui/DateRangePicker/DateRangePic
 import { FiRefreshCw, FiSearch, FiTrash2 } from "react-icons/fi";
 import { useModal } from "../../../contexts/ModalContext";
 import { useToast } from "../../../contexts/ToastContext";
+import PageContainer from "../../../components/layout/PageContainer";
+import PageIntroBanner from "../../../components/layout/PageIntroBanner";
 
 const moduleNames = {
   users: "User Management",
@@ -349,15 +351,12 @@ export default function AuditLogs() {
   }, {});
 
   return (
-    <div className="activity-logs-page space-y-5 rounded-2xl bg-[#f0f0f0] p-4 dark:bg-gray-950 sm:p-6">
-      <div className="flex flex-col justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Activity Logs</h1>
-          <p className="text-sm text-gray-500 dark:text-gray-400">
-            A readable history of who viewed, created, updated or deleted information.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
+    <PageContainer className="space-y-5">
+      <PageIntroBanner
+        title="Activity Logs"
+        description="A readable history of who viewed, created, updated or deleted information."
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => load(page)}
@@ -392,7 +391,8 @@ export default function AuditLogs() {
             {deleting ? "Deleting..." : "Delete all"}
           </button>
         </div>
-      </div>
+        }
+      />
 
       {!loading && (
         <div className="grid grid-cols-2 overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900 sm:grid-cols-4">
@@ -660,6 +660,6 @@ export default function AuditLogs() {
           </div>
         </div>
       )}
-    </div>
+    </PageContainer>
   );
 }

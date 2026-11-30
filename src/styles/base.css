@@ -1,9 +1,44 @@
+/* Optional: Google Font */
+@import url("https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap");
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-/* Optional: Google Font */
-@import url("https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap");
+@layer base {
+  button {
+    min-height: var(--control-height);
+    border-radius: var(--radius-control);
+    transition:
+      color 150ms ease,
+      background-color 150ms ease,
+      border-color 150ms ease,
+      box-shadow 150ms ease;
+  }
+.d {
+  border: 1px solid var(--customer-danger) !important;
+}
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not(
+      [type="submit"]
+    ):not([type="button"]):not([type="reset"]),
+  select,
+  textarea {
+    min-height: var(--control-height);
+    border-radius: var(--radius-control);
+    border-width: 1px;
+    border-color: var(--control-border);
+    padding: 0.5rem 0.75rem;
+    color: var(--color-text);
+    transition:
+      border-color 150ms ease,
+      box-shadow 150ms ease;
+  }
+
+  textarea {
+    min-height: 7rem;
+    resize: vertical;
+  }
+}
 
 body {
   font-family: "Montserrat", Arial, sans-serif;
@@ -44,12 +79,6 @@ textarea::placeholder {
   background: #030712;
   color: #f9fafb;
 }
-:root {
-  --customer-danger: #ef4444;
-}
-.d {
-  border: 1px solid var(--customer-danger) !important;
-}
 .dark .bg-white {
   background-color: #111827 !important;
   color: #f9fafb;
@@ -89,19 +118,25 @@ textarea::placeholder {
   border-color: #374151;
 }
 
-.rounded-lg,
-.rounded-xl,
-.rounded-2xl {
-  border-radius: 0.125rem !important;
-}
-
 * {
-  scrollbar-width: none;
-  -ms-overflow-style: none;
+  scrollbar-width: thin;
+  scrollbar-color: #9ca3af transparent;
 }
 
 *::-webkit-scrollbar {
-  display: none;
+  width: 8px;
+  height: 8px;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: #9ca3af;
+  border: 2px solid transparent;
+  border-radius: 9999px;
+  background-clip: content-box;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
 }
 
 .scan2hire-toast {

@@ -73,7 +73,7 @@ const Sidebar = ({
                   end={item.end}
                   onClick={onCloseMobile}
                   className={({ isActive }) =>
-                    `px-3 py-2.5 rounded-[12px] text-[15px] font-semibold transition-colors shrink-0 ${
+                    `px-3 py-2.5 rounded-[10px] text-[15px] font-semibold transition-colors shrink-0 ${
                       isActive ? activeClass : inactiveClass
                     }`
                   }

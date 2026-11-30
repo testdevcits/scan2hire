@@ -1,22 +1,8 @@
 import { Link } from "react-router-dom";
+export { PageHeader, PageIntroBanner } from "../layout/PageIntroBanner";
 
 const surface =
   "rounded-sm border border-[#f4e9e6] bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900";
-
-/** Responsive page title block with optional page-level actions. */
-export const PageHeader = ({ title, description, actions, className = "" }) => (
-  <header
-    className={`${surface} flex flex-col gap-3 p-3 sm:flex-row sm:items-center sm:justify-between sm:p-4 ${className}`}
-  >
-    <div className="min-w-0">
-      <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100 sm:text-3xl">{title}</h1>
-      {description && (
-        <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">{description}</p>
-      )}
-    </div>
-    {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
-  </header>
-);
 
 /** General purpose metric tile for dashboards and report summaries. */
 export const MetricCard = ({
@@ -83,6 +69,7 @@ export const MetricCard = ({
 
 /** Themed wrapper for charts, tables, and other page content. */
 export const SectionCard = ({
+  icon,
   title,
   subtitle,
   action,
@@ -91,20 +78,30 @@ export const SectionCard = ({
   contentClassName = "",
   density = "compact",
 }) => {
-  const headerSpacing = density === "comfortable" ? "px-4 py-3 sm:px-5" : "px-3 py-2.5 sm:px-4";
+  const headerSpacing = density === "comfortable" ? "px-5 py-4" : "px-3 py-2.5 sm:px-4";
   const bodySpacing = density === "comfortable" ? "p-4 sm:p-5" : "p-3 sm:p-4";
+  const headerLayout = icon
+    ? "flex items-start justify-between gap-3 "
+    : "flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between ";
 
   return (
     <section className={`${surface} min-w-0 overflow-hidden ${className}`}>
       {(title || subtitle || action) && (
         <header
-          className={`flex flex-col gap-2 border-b border-gray-100 dark:border-gray-800 sm:flex-row sm:items-center sm:justify-between ${headerSpacing}`}
+          className={`${headerLayout} border-b border-gray-100 dark:border-gray-800 ${headerSpacing}`}
         >
-          <div className="min-w-0">
-            {title && <h2 className="font-semibold text-gray-900 dark:text-gray-100">{title}</h2>}
-            {subtitle && (
-              <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{subtitle}</p>
+          <div className="flex min-w-0 items-start gap-3">
+            {icon && (
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#fff5f3] text-[#f84525] dark:bg-[#2a1712]">
+                {icon}
+              </span>
             )}
+            <div className="min-w-0">
+              {title && <h2 className="font-semibold text-gray-900 dark:text-gray-100">{title}</h2>}
+              {subtitle && (
+                <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{subtitle}</p>
+              )}
+            </div>
           </div>
           {action}
         </header>

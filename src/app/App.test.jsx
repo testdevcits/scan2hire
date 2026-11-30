@@ -1,8 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import App from "./App";
+jest.mock("./router/index", () => () => "App routes rendered");
 
-test("renders learn react link", () => {
+test("renders the application route outlet", () => {
   render(<App />);
-  const linkElement = screen.getByText(/learn react/i);
-  expect(linkElement).toBeInTheDocument();
+  expect(screen.getByText("App routes rendered")).toBeInTheDocument();
 });

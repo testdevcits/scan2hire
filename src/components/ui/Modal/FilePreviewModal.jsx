@@ -1,4 +1,6 @@
-const getPreviewType = (url = "") => {
+const getPreviewType = (url = "", mimeType = "") => {
+  if (String(mimeType).startsWith("image/")) return "image";
+  if (mimeType === "application/pdf") return "pdf";
   if (String(url).startsWith("data:image/")) return "image";
   if (String(url).startsWith("data:application/pdf")) return "pdf";
   const cleanUrl = String(url).split("?")[0].toLowerCase();
@@ -7,10 +9,10 @@ const getPreviewType = (url = "") => {
   return "file";
 };
 
-const FilePreviewModal = ({ title, url, onClose }) => {
+const FilePreviewModal = ({ title, url, mimeType, onClose }) => {
   if (!url) return null;
 
-  const previewType = getPreviewType(url);
+  const previewType = getPreviewType(url, mimeType);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-transparent p-2 sm:p-4">

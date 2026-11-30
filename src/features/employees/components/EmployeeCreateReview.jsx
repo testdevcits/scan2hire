@@ -178,9 +178,16 @@ export default function EmployeeCreateReview({ form, employees = [], onEdit, isE
           "Documents",
           "Checklists",
         ].map((stepTitle, index) => (
-          <section key={stepTitle} className="min-w-0">
+          <section
+            key={stepTitle}
+            aria-labelledby={`employee-review-step-${index + 1}`}
+            className="min-w-0"
+          >
             <div className="mb-4 flex items-center gap-4">
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+              <h3
+                id={`employee-review-step-${index + 1}`}
+                className="text-lg font-semibold text-gray-900 dark:text-gray-100"
+              >
                 Step {index + 1}: {stepTitle}
               </h3>
               <span aria-hidden="true" className="h-0.5 flex-1 bg-gray-300 dark:bg-gray-600" />

@@ -14,7 +14,7 @@ test("salary is masked until password verification succeeds and can be hidden ag
   fireEvent.click(screen.getByRole("button", { name: "View" }));
   fireEvent.change(screen.getByLabelText("Login password"), { target: { value: "correct" } });
   fireEvent.click(screen.getByRole("button", { name: "Verify & View" }));
-  await waitFor(() => expect(screen.getByText("5000")).toBeTruthy());
+  expect(await screen.findByText("5000")).toBeInTheDocument();
   expect(mockPost).toHaveBeenCalledWith("/employees/me/salary/reveal", { password: "correct" });
   fireEvent.click(screen.getByRole("button", { name: "Hide" }));
   expect(screen.queryByText("5000")).toBeNull();

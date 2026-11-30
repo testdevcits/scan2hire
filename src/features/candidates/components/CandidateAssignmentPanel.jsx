@@ -100,6 +100,7 @@ const CandidateAssignmentPanel = ({
     {candidate.interviewStatus === "hr_round" && !completedRounds.has("hr_round") && (
       <div className="grid grid-cols-1 gap-3 border-t pt-3">
         <InputField
+          field="number"
           label="HR Round Score /10"
           name="score"
           type="number"
@@ -147,6 +148,8 @@ const CandidateAssignmentPanel = ({
     </label>
     <Button
       text="Save Assignment"
+
+      
       type="submit"
       className="w-full"
       loading={savingAction === "status"}

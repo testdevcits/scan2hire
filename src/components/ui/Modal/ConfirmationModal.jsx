@@ -1,5 +1,7 @@
 import { useState } from "react";
 import Button from "../Button";
+import InputField from "../Input/InputField";
+import SelectField from "../Select/SelectField";
 
 const ConfirmationModal = ({
   title,
@@ -30,35 +32,29 @@ const ConfirmationModal = ({
         {fields.length > 0 && (
           <div className="px-5 py-4 space-y-3">
             {fields.map((field) => (
-              <label key={field.name} className="block text-sm font-medium">
-                {field.label}
+              <div key={field.name}>
                 {field.type === "select" ? (
-                  <select
+                  <SelectField
+                    label={field.label}
                     name={field.name}
                     value={values[field.name] || ""}
                     onChange={handleChange}
-                    className="mt-1 w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#f84525]"
                     required={field.required}
-                  >
-                    <option value="">Select</option>
-                    {(field.options || []).map((option) => (
-                      <option key={option.value || option} value={option.value || option}>
-                        {option.label || option}
-                      </option>
-                    ))}
-                  </select>
+                    options={field.options || []}
+                    placeholder="Select"
+                  ></SelectField>
                 ) : (
-                  <input
+                  <InputField
+                    label={field.label}
                     type={field.type || "text"}
                     name={field.name}
                     value={values[field.name] || ""}
                     onChange={handleChange}
                     placeholder={field.placeholder}
-                    className="mt-1 w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#f84525]"
                     required={field.required}
                   />
                 )}
-              </label>
+              </div>
             ))}
           </div>
         )}

@@ -163,7 +163,7 @@ const AppLayout = ({
 
   return (
     <div
-      className={`flex h-screen gap-3 overflow-hidden p-3 font-montserrat text-[15px] ${mode === "dark" ? "bg-gray-950" : "bg-[#f5f6f8]"}`}
+      className={`flex h-screen h-dvh min-h-0 gap-2 overflow-hidden p-2 font-montserrat text-[15px] sm:gap-3 sm:p-3 ${mode === "dark" ? "bg-gray-950" : "bg-[#f5f6f8]"}`}
     >
       <Sidebar
         title={title}
@@ -211,7 +211,7 @@ const AppLayout = ({
         />
 
         <main
-          className={`min-h-0 min-w-0 h-0 flex-1 overscroll-contain overflow-y-auto overflow-x-hidden pt-3 ${mode === "dark" ? "bg-gray-950" : ""}`}
+          className={`h-0 min-h-0 min-w-0 flex-1 overscroll-contain overflow-y-auto overflow-x-hidden pt-2 sm:pt-3 ${mode === "dark" ? "bg-gray-950" : ""}`}
         >
           <Outlet />
         </main>

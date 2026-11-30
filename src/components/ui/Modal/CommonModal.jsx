@@ -1,5 +1,6 @@
 import { createPortal } from "react-dom";
 import { FiX } from "react-icons/fi";
+import { DynamicButton } from "../Button";
 
 /** Shared dialog shell with a fixed header/footer and independently scrollable body. */
 const CommonModal = ({
@@ -46,19 +47,21 @@ const CommonModal = ({
           </div>
           {headerContent}
           {showClose && (
-            <button
+            <DynamicButton
               type="button"
+              variant="ghost"
+              size="icon"
               onClick={onClose}
-              className="rounded-sm p-2 text-gray-500 hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-800 dark:hover:text-gray-100"
+              className="shrink-0 text-gray-500 hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-800 dark:hover:text-gray-100"
               aria-label="Close dialog"
             >
               <FiX />
-            </button>
+            </DynamicButton>
           )}
         </header>
         <div className={`min-h-0 flex-1 overflow-auto p-4 sm:p-5 ${bodyClassName}`}>{children}</div>
         {footer && (
-          <footer className="flex shrink-0 flex-wrap justify-end gap-2 border-t border-gray-100 px-4 py-3 dark:border-gray-800 sm:px-5">
+          <footer className="flex shrink-0 flex-col-reverse gap-2 border-t border-gray-100 px-4 py-3 dark:border-gray-800 [&>button]:w-full sm:flex-row sm:justify-end sm:px-5 [&>button]:sm:w-auto">
             {footer}
           </footer>
         )}
