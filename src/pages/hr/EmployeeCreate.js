@@ -98,6 +98,7 @@ const EmployeeCreate = () => {
   const [saving, setSaving] = useState(false);
   const [emailChecking, setEmailChecking] = useState(false);
   const [emailVerified, setEmailVerified] = useState("");
+  const [existingDocuments, setExistingDocuments] = useState({});
   const [step, setStep] = useState(1);
   const { user } = useContext(AuthContext);
   const [hrModuleAccess, setHrModuleAccess] = useState(user?.moduleAccess || null);
@@ -180,6 +181,7 @@ const EmployeeCreate = () => {
           reason: review.reason || "",
         }));
       const storedNameParts = String(data.name || "").trim().split(/\s+/).filter(Boolean);
+      setExistingDocuments(data.documents || {});
       originalSalaryReviews.current = scheduledReviews.map((review) => ({ ...review }));
       setForm((current) => ({ ...current, ...data, password: "", photo: null, documents: {},
         firstName: data.firstName || storedNameParts[0] || "",
@@ -731,9 +733,11 @@ const EmployeeCreate = () => {
 
         {step === 5 ? (
           <div className="md:col-span-3">
+            {isEditMode && Object.entries({ photo: existingDocuments.photo, ...existingDocuments }).some(([, file]) => file?.url) ? <div className="mb-5 rounded-lg border border-green-200 bg-green-50/50 p-4"><h3 className="mb-3 font-semibold text-gray-900">Uploaded documents</h3><div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{Object.entries({ photo: existingDocuments.photo, ...existingDocuments }).filter(([, file]) => file?.url).map(([key, file]) => <a key={key} href={file.url} target="_blank" rel="noreferrer" className="flex items-center justify-between rounded border border-green-200 bg-white px-3 py-2 text-sm text-green-700 hover:bg-green-50"><span>{key === "photo" ? "Employee Photo" : employeeCreateDocumentFields.find(([field]) => field === key)?.[1] || key}</span><span className="font-semibold">View ↗</span></a>)}</div></div> : null}
+            <h3 className="mb-3 font-semibold text-gray-900">Upload remaining documents</h3>
             <FileUploadField label="Employee Photo" error={uploadErrors["employee-photo"]} name="employee-photo" accept=".jpg,.jpeg,.png,.webp" hint="White-background JPG, PNG or WEBP · up to 5 MB" onChange={(event) => handlePhoto(event.target.files?.[0])} fileName={form.photo?.name} />
             <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {employeeCreateDocumentFields.map(([key, label]) => <FileUploadField key={key} error={uploadErrors[key]} label={label} name={key} accept=".pdf,.jpg,.jpeg,.png,.webp" hint={["aadhaarCard", "panCard", "bloodGroupProof"].includes(key) ? "White-background scan or full-page PDF · JPG, PNG, WEBP or PDF · up to 5 MB" : "PDF, JPG, PNG or WEBP · up to 5 MB"} onChange={(event) => handleProof(key, event.target.files?.[0])} fileName={form.documents[key]?.name} />)}
+              {employeeCreateDocumentFields.filter(([key]) => !existingDocuments[key]?.url).map(([key, label]) => <FileUploadField key={key} error={uploadErrors[key]} label={label} name={key} accept=".pdf,.jpg,.jpeg,.png,.webp" hint={["aadhaarCard", "panCard", "bloodGroupProof"].includes(key) ? "White-background scan or full-page PDF · JPG, PNG, WEBP or PDF · up to 5 MB" : "PDF, JPG, PNG or WEBP · up to 5 MB"} onChange={(event) => handleProof(key, event.target.files?.[0])} fileName={form.documents[key]?.name} />)}
             </div>
           </div>
         ) : null}
