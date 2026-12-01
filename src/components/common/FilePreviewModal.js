@@ -7,10 +7,10 @@ const getPreviewType = (url = "") => {
   return "file";
 };
 
-const FilePreviewModal = ({ title, url, onClose }) => {
+const FilePreviewModal = ({ title, url, onClose, previewType: explicitPreviewType }) => {
   if (!url) return null;
 
-  const previewType = getPreviewType(url);
+  const previewType = explicitPreviewType || getPreviewType(url);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-transparent p-2 sm:p-4">

@@ -27,6 +27,7 @@ import {
   FiCalendar,
   FiCopy,
   FiDownload,
+  FiEdit2,
   FiEye,
   FiEyeOff,
   FiHome,
@@ -1114,7 +1115,10 @@ const EmployeeDetail = () => {
   return (
     <div className="space-y-5">
       <header className="rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-700 dark:bg-gray-900">
-        <Button variant="secondary" onClick={() => navigate(-1)} className="mb-5 inline-flex items-center gap-2"><FiArrowLeft /> Back</Button>
+        <div className="mb-5 flex items-center gap-2">
+          <Button variant="secondary" onClick={() => navigate(-1)} className="inline-flex items-center gap-2"><FiArrowLeft /> Back</Button>
+          {canEditEmployee && <button type="button" aria-label="Edit employee" title="Edit employee" onClick={() => navigate(`${location.pathname}/edit`)} className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-orange-200 bg-orange-50 text-[#f84525] transition hover:bg-orange-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f84525]"><FiEdit2 size={18} /></button>}
+        </div>
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
           <div className="h-24 w-20 shrink-0 overflow-hidden rounded-xl border border-orange-100 bg-orange-50">
             {employee.documents?.photo?.url ? <img src={employee.documents.photo.url} alt={employee.name} className="h-full w-full object-cover" /> : <Avatar name={employee.name} size="h-full w-full" />}

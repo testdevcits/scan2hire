@@ -175,11 +175,9 @@ const FileUploadField = ({
                 {fileName || (currentFileLabel ? "Saved image" : "Preview ready")}
               </p>
             </div>
-            {onPreviewCurrent ? (
+            {onPreviewCurrent || onDownloadCurrent ? (
               <div className="flex shrink-0 gap-2">
-                <button type="button" onClick={onPreviewCurrent} className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-sm border border-[#ffd0c7] px-2.5 py-1 text-xs font-semibold text-[#f84525] hover:bg-[#fff1ed] dark:border-gray-600 dark:text-[#ff8066] dark:hover:bg-gray-800">
-                  <FiEye /> Preview
-                </button>
+                {onPreviewCurrent ? <button type="button" onClick={onPreviewCurrent} className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-sm border border-[#ffd0c7] px-2.5 py-1 text-xs font-semibold text-[#f84525] hover:bg-[#fff1ed] dark:border-gray-600 dark:text-[#ff8066] dark:hover:bg-gray-800"><FiEye /> Preview</button> : null}
                 {onDownloadCurrent ? <button type="button" onClick={onDownloadCurrent} className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-sm border border-blue-200 px-2.5 py-1 text-xs font-semibold text-blue-700 hover:bg-blue-50 dark:border-gray-600 dark:text-blue-300"><FiDownload /> Download</button> : null}
               </div>
             ) : null}
@@ -195,13 +193,11 @@ const FileUploadField = ({
             </div>
             <div className="min-w-0 flex-1">
               <p className="text-xs font-semibold text-gray-700 dark:text-gray-200">{previewTitle === "Selected image" ? "PDF preview" : previewTitle}</p>
-              <p className="mt-1 truncate text-xs text-gray-500 dark:text-gray-400">{fileName || (currentFileLabel ? "Saved PDF · Preview opens in modal" : "PDF · Preview opens in modal")}</p>
+              <p className="mt-1 truncate text-xs text-gray-500 dark:text-gray-400">{fileName || (currentFileLabel ? "Saved PDF document" : "PDF document")}</p>
             </div>
-            {onPreviewCurrent ? (
+            {onPreviewCurrent || onDownloadCurrent ? (
               <div className="flex shrink-0 gap-2">
-                <button type="button" onClick={onPreviewCurrent} className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-sm border border-[#ffd0c7] px-2.5 py-1 text-xs font-semibold text-[#f84525] hover:bg-[#fff1ed] dark:border-gray-600 dark:text-[#ff8066] dark:hover:bg-gray-800">
-                  <FiEye /> Preview
-                </button>
+                {onPreviewCurrent ? <button type="button" onClick={onPreviewCurrent} className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-sm border border-[#ffd0c7] px-2.5 py-1 text-xs font-semibold text-[#f84525] hover:bg-[#fff1ed] dark:border-gray-600 dark:text-[#ff8066] dark:hover:bg-gray-800"><FiEye /> Preview</button> : null}
                 {onDownloadCurrent ? <button type="button" onClick={onDownloadCurrent} className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-sm border border-blue-200 px-2.5 py-1 text-xs font-semibold text-blue-700 hover:bg-blue-50 dark:border-gray-600 dark:text-blue-300"><FiDownload /> Download</button> : null}
               </div>
             ) : null}
