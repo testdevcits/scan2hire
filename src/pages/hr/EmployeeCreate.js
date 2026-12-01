@@ -423,8 +423,8 @@ const EmployeeCreate = () => {
       setFieldErrors((current) => ({ ...current, ...nameErrors }));
       if (Object.values(nameErrors).some(Boolean) || emailError) { toast.error("First name and last name are required"); scrollToFirstError(); return; }
     }
-    if (step === 2 || step === 5) {
-      const error = experienceError(form, step === 5);
+    if (step === 2) {
+      const error = experienceError(form);
       if (error) { toast.error(error); return; }
     }
     if (step === 2 && (!form.dateOfJoining || !form.department || !form.designation || !form.employeeType)) { toast.error("Complete joining date, department, designation and employee type before continuing"); return; }
@@ -706,8 +706,6 @@ const EmployeeCreate = () => {
             </div>)}
           </section>
         </div>}
-
-        {step === 5 ? <EmploymentHistory uploadErrors={uploadErrors} form={form} setForm={setForm} documents onFiles={handleEmploymentFiles} /> : null}
 
         {step === 3 ? (
           <>
