@@ -261,7 +261,7 @@ const EmployeeDetail = () => {
   const [revealedPasswords, setRevealedPasswords] = useState({});
   const [employeeOptions, setEmployeeOptions] = useState([]);
   const [departments, setDepartments] = useState([]);
-  const [masterOptions, setMasterOptions] = useState({ bloodGroup: [], gender: [], qualification: [], employeeType: [], designation: [], trainingPeriod: [], bondPeriod: [] });
+  const [masterOptions, setMasterOptions] = useState({ bloodGroup: [], gender: [], qualification: [], employeeType: [], designation: [], trainingPeriod: [], bondPeriod: [], totalExperience: [] });
   const [documentFiles, setDocumentFiles] = useState({});
   const [existingDocumentFiles, setExistingDocumentFiles] = useState({});
   const [documentErrors, setDocumentErrors] = useState({});
@@ -431,6 +431,7 @@ const EmployeeDetail = () => {
           authApi.getMasterOptions("designation"),
           authApi.getMasterOptions("trainingPeriod"),
           authApi.getMasterOptions("bondPeriod"),
+          authApi.getMasterOptions("totalExperience"),
         ]);
         setMasterOptions({
           bloodGroup: masters[0].data.data || [],
@@ -440,6 +441,7 @@ const EmployeeDetail = () => {
           designation: masters[4].data.data || [],
           trainingPeriod: masters[5].data.data || [],
           bondPeriod: masters[6].data.data || [],
+          totalExperience: masters[7].data.data || [],
         });
       }
       setEditForm({
@@ -1326,7 +1328,7 @@ const EmployeeDetail = () => {
         />
         <CustomDropdown label="Designation" value={editForm.designation} onChange={(value) => setEditForm((current) => ({ ...current, designation: value }))} options={masterOptions.designation.filter((item) => !item.department || item.department === editForm.department).map((item) => item.name || item)} placeholder="Select designation" searchable />
         <CustomDropdown label="Experience" value={editForm.experienceType} onChange={(value) => setEditForm((current) => ({ ...current, experienceType: value, previousEmployments: current.previousEmployments.length ? current.previousEmployments : value === "Experienced" ? [newEmployment(true)] : [] }))} options={["Fresher", "Experienced"]} />
-        {editForm.experienceType === "Experienced" ? <InputField label="Total Experience (Years)" name="totalExperienceYears" type="number" value={editForm.totalExperienceYears} onChange={handleEditFieldChange} /> : null}
+        {editForm.experienceType === "Experienced" ? <CustomDropdown label="Total Experience (Years)" value={String(editForm.totalExperienceYears ?? "")} options={[...new Set([...masterOptions.totalExperience.map((item) => String(item.name ?? item)), ...(editForm.totalExperienceYears !== "" && editForm.totalExperienceYears != null ? [String(editForm.totalExperienceYears)] : [])])]} placeholder="Select total experience" searchable onChange={(value) => handleEditFieldChange({ target: { name: "totalExperienceYears", value } })} /> : null}
         <EmploymentHistory className="md:col-span-2" form={editForm} setForm={setEditForm} />
         <div className="md:col-span-2 space-y-3">
           <div className="flex items-center gap-3"><h3 className="font-semibold">Qualification Details</h3><button type="button" aria-label="Add qualification" title="Add qualification" className="flex h-9 w-9 items-center justify-center text-[#f84525]" onClick={() => setEditForm((current) => ({ ...current, qualifications: [...current.qualifications, { id: crypto.randomUUID(), level: "", course: "", institute: "", passingYear: "", documents: {} }] }))}><FiPlus size={22} /></button></div>

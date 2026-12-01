@@ -92,7 +92,7 @@ const EmployeeCreate = () => {
   const [departments, setDepartments] = useState([]);
   const [employeeOptions, setEmployeeOptions] = useState([]);
   const [reportingManagerOptions, setReportingManagerOptions] = useState([]);
-  const [masterOptions, setMasterOptions] = useState({ bloodGroup: [], gender: [], qualification: [], employeeType: [], designation: [], trainingPeriod: [], bondPeriod: [] });
+  const [masterOptions, setMasterOptions] = useState({ bloodGroup: [], gender: [], qualification: [], employeeType: [], designation: [], trainingPeriod: [], bondPeriod: [], totalExperience: [] });
   const [uploadErrors, setUploadErrors] = useState({});
   const [fieldErrors, setFieldErrors] = useState({});
   const [addressErrors, setAddressErrors] = useState({ permanentAddress: {}, alternateAddress: {} });
@@ -222,7 +222,10 @@ const EmployeeCreate = () => {
         const options = response.data.data || {};
         const managers = options.reportingManagers || [];
         setDepartments(options.departments || []);
-        setMasterOptions(Object.fromEntries(Object.entries(options.masterOptions || {}).map(([key, values]) => [key, values.map((item) => item.name)])));
+        setMasterOptions((current) => Object.fromEntries(Object.keys(current).map((key) => [
+          key,
+          Array.isArray(options.masterOptions?.[key]) ? options.masterOptions[key].map((item) => item.name || item) : current[key],
+        ])));
         setEmployeeOptions(managers);
         setReportingManagerOptions(managers);
       })
@@ -671,7 +674,7 @@ const EmployeeCreate = () => {
           <>
             <CalendarPicker label="Joining Date" mode="date" value={form.dateOfJoining} onChange={(value) => setForm((current) => ({ ...current, dateOfJoining: value, ...(current.bondPeriodDuration ? { bondEndDate: bondEndDateFromDuration(value, current.bondPeriodDuration) } : {}) }))} />
             <CustomDropdown label="Department" value={form.department} onChange={handleSelect("department")} options={departmentOptions} searchable portalMenu />
-            <CustomDropdown label="Designation" value={form.designation} onChange={handleSelect("designation")} options={masterOptions.designation.filter((item) => !item.department || item.department === form.department).map((item) => item.name || item)} searchable portalMenu />
+            <CustomDropdown label="Designation" value={form.designation} onChange={handleSelect("designation")} options={(masterOptions.designation || []).filter((item) => !item.department || item.department === form.department).map((item) => item.name || item)} searchable portalMenu />
             <CustomDropdown label="Employee Type" value={form.employeeType} onChange={handleSelect("employeeType")} options={masterOptions.employeeType.length ? masterOptions.employeeType : ["Permanent", "Probation", "Intern"]} />
             <CustomDropdown label="Probation Period" value={form.trainingPeriod} onChange={handleSelect("trainingPeriod")} options={masterOptions.trainingPeriod.length ? masterOptions.trainingPeriod : ["1 Month", "3 Months", "6 Months"]} />
             {isEditMode && <div className="md:col-span-3 grid grid-cols-1 items-end gap-4 md:grid-cols-3">
@@ -695,7 +698,7 @@ const EmployeeCreate = () => {
             {form.bondDocumentCheque && <div className="md:col-span-3 grid grid-cols-1 items-start gap-4 md:grid-cols-3"><InputField label="Cheque Number" name="chequeNumber" value={form.chequeNumber} onChange={handleChange} /><InputField label="Cheque Account Number" name="chequeAccountNumber" value={form.chequeAccountNumber} onChange={handleChange} /><InputField label="Cheque Amount" name="chequeAmount" value={form.chequeAmount} onChange={handleChange} /><CalendarPicker label="Cheque Date" mode="date" value={form.chequeDate} onChange={(value) => setForm((current) => ({ ...current, chequeDate: value }))} /><div className="md:col-span-3"><FileUploadField label="Bond / Cheque Document" name="bondDocument" accept=".pdf,.jpg,.jpeg,.png,.webp" hint="PDF, JPG, PNG or WEBP · up to 5 MB" onChange={(event) => handleProof("bondDocument", event.target.files?.[0])} fileName={form.documents.bondDocument?.name} /></div></div>}
             <div className="md:col-span-3 grid grid-cols-1 items-end gap-4 border-t border-gray-200 pt-4 md:grid-cols-3">
               <CustomDropdown label="Experience" value={form.experienceType} onChange={handleSelect("experienceType")} options={["Fresher", "Experienced"]} />
-              {form.experienceType === "Experienced" ? <InputField label="Total Experience (Years)" inputMode="numeric" maxLength={2} value={form.totalExperienceYears} onChange={(event) => { const value = event.target.value; if (/^\d{0,2}$/.test(value) && (value === "" || Number(value) <= 20)) handleChange({ target: { name: "totalExperienceYears", value } }); }} name="totalExperienceYears" /> : null}
+              {form.experienceType === "Experienced" ? <CustomDropdown label="Total Experience (Years)" value={form.totalExperienceYears} onChange={handleSelect("totalExperienceYears")} options={masterOptions.totalExperience} placeholder="Select total experience" searchable portalMenu /> : null}
             </div>
           </>
         ) : null}

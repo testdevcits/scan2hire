@@ -1,7 +1,7 @@
 /* eslint-disable */
 import { useApi } from "../../contexts/ApiContext";
-import { useEffect, useState } from "react";
-import { FiEdit2, FiTrash2 } from "react-icons/fi";
+import { useEffect, useMemo, useState } from "react";
+import { FiEdit2, FiTrash2, FiGrid, FiLayers } from "react-icons/fi";
 
 import Button from "../../components/common/Button";
 import CommonLoader from "../../components/common/CommonLoader";
@@ -9,6 +9,7 @@ import InputField from "../../components/common/InputField";
 import CustomDropdown from "../../components/common/CustomDropdown";
 import { useModal } from "../../contexts/ModalContext";
 import { useToast } from "../../contexts/ToastContext";
+import CommonTable from "../../components/common/CommonTable";
 
 const emptyForm = {
   name: "",
@@ -16,32 +17,14 @@ const emptyForm = {
   isActive: true,
 };
 
-const MasterOptionsSection = ({ type, title, description }) => {
+const MasterOptionsSection = ({ type, title, description, items, setItems, loading }) => {
   const { authApi } = useApi();
   const toast = useToast();
   const { confirm } = useModal();
-  const [items, setItems] = useState([]);
   const [name, setName] = useState("");
   const [editing, setEditing] = useState(null);
-  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-
-  const load = async () => {
-    setLoading(true);
-    try {
-      const res = await authApi.getMasterOptions(type, { includeInactive: true });
-      setItems(res.data.data || []);
-    } catch (error) {
-      toast.error(error.response?.data?.message || `Unable to load ${title}`);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [type]);
+  const [search, setSearch] = useState("");
 
   const reset = () => {
     setEditing(null);
@@ -54,14 +37,15 @@ const MasterOptionsSection = ({ type, title, description }) => {
     setSaving(true);
     try {
       if (editing) {
-        await authApi.updateMasterOption(type, editing._id, { name: name.trim() });
+        const response = await authApi.updateMasterOption(type, editing._id, { name: name.trim() });
+        setItems((current) => current.map((item) => item._id === editing._id ? response.data.data : item).sort((a, b) => a.name.localeCompare(b.name)));
         toast.success(`${title} updated`);
       } else {
-        await authApi.createMasterOption(type, { name: name.trim() });
+        const response = await authApi.createMasterOption(type, { name: name.trim() });
+        setItems((current) => [...current, response.data.data].sort((a, b) => a.name.localeCompare(b.name)));
         toast.success(`${title} added`);
       }
       reset();
-      await load();
     } catch (error) {
       toast.error(error.response?.data?.message || `Unable to save ${title}`);
     } finally {
@@ -80,64 +64,43 @@ const MasterOptionsSection = ({ type, title, description }) => {
 
     try {
       await authApi.deleteMasterOption(type, item._id);
+      setItems((current) => current.filter((option) => option._id !== item._id));
       toast.success(`${title} deleted`);
-      await load();
     } catch (error) {
       toast.error(error.response?.data?.message || "Unable to delete option");
     }
   };
 
+  const filteredItems = useMemo(() => items.filter((item) => item.name.toLowerCase().includes(search.trim().toLowerCase())), [items, search]);
+  const columns = useMemo(() => [
+    { accessor: "name", header: title.replace(/ Master$/, ""), render: (value, item) => <div><p className="font-semibold text-gray-900 dark:text-gray-100">{value}</p>{item.isActive === false && <span className="mt-1 inline-flex rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-medium text-gray-500 dark:bg-gray-800 dark:text-gray-400">Inactive</span>}</div> },
+    { accessor: "updatedAt", header: "Updated", render: (value) => value ? new Date(value).toLocaleDateString("en-IN") : "—", cellClassName: "whitespace-nowrap text-xs text-gray-500" },
+  ], [title]);
+  const actions = useMemo(() => [
+    { key: "edit", label: <><FiEdit2 className="h-3.5 w-3.5" /> Edit</>, onClick: (item) => { setEditing(item); setName(item.name); }, className: "inline-flex items-center gap-1.5 border border-gray-200 bg-white text-gray-600 hover:border-[#f84525]/40 hover:text-[#f84525] dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300" },
+    { key: "delete", label: <><FiTrash2 className="h-3.5 w-3.5" /> Delete</>, onClick: remove, className: "inline-flex items-center gap-1.5 border border-red-100 bg-white text-red-600 hover:bg-red-50 dark:border-red-900/40 dark:bg-gray-900 dark:text-red-400" },
+  ], [remove]);
+
   return (
     <section className="min-w-0 overflow-hidden rounded-xl border border-[#f1e7e4] bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900">
       <div className="border-b border-gray-100 px-4 py-3 dark:border-gray-800">
-        <h2 className="font-semibold text-gray-950 dark:text-white">{title}</h2>
-        <p className="mt-1 text-xs leading-5 text-gray-500 dark:text-gray-400">{description}</p>
+        <div className="flex items-start justify-between gap-3"><div><h2 className="font-semibold text-gray-950 dark:text-white">{title}</h2><p className="mt-1 text-xs leading-5 text-gray-500 dark:text-gray-400">{description}</p></div><span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-orange-50 px-2.5 py-1 text-xs font-semibold text-[#d93a1e] dark:bg-orange-950/30 dark:text-orange-300"><FiGrid />{items.length}</span></div>
       </div>
 
-      <form onSubmit={save} className="flex gap-2 border-b border-gray-100 p-3 dark:border-gray-800">
+      <form onSubmit={save} className="flex flex-wrap gap-2 border-b border-gray-100 p-3 dark:border-gray-800">
         <input
           value={name}
           onChange={(event) => setName(event.target.value)}
           placeholder={`Add ${title.replace(" Master", "")}`}
-          className="min-w-0 flex-1 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 outline-none transition focus:border-[#f84525] focus:ring-2 focus:ring-[#f84525]/10 dark:border-gray-700 dark:bg-gray-950 dark:text-gray-100"
+          className="h-10 min-w-0 flex-1 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 outline-none transition focus:border-[#f84525] focus:ring-2 focus:ring-[#f84525]/10 dark:border-gray-700 dark:bg-gray-950 dark:text-gray-100"
           required
         />
-        <Button type="submit" loading={saving} text={editing ? "Save" : "Add"} className="shrink-0 px-3" />
+        <Button type="submit" loading={saving} text={editing ? "Save changes" : "Add value"} className="h-10 shrink-0 px-4" />
         {editing && <Button type="button" variant="secondary" text="Cancel" onClick={reset} className="shrink-0 px-3" />}
       </form>
 
-      {loading ? (
-        <CommonLoader text={`Loading ${title}...`} />
-      ) : items.length === 0 ? (
-        <p className="p-5 text-center text-sm text-gray-500 dark:text-gray-400">No options added yet.</p>
-      ) : (
-        <div className="max-h-72 divide-y divide-gray-100 overflow-y-auto dark:divide-gray-800">
-          {items.map((item) => (
-            <div key={item._id} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm">
-              <div className="min-w-0">
-                <p className="truncate font-medium text-gray-800 dark:text-gray-100">{item.name}</p>
-                {item.isActive === false && <p className="text-[11px] text-gray-400">Inactive</p>}
-              </div>
-              <div className="flex shrink-0 items-center gap-1">
-                <button
-                  type="button"
-                  onClick={() => { setEditing(item); setName(item.name); }}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-md border border-gray-200 px-2.5 text-xs font-semibold text-gray-600 transition hover:border-[#f84525]/40 hover:text-[#f84525] dark:border-gray-700 dark:text-gray-300"
-                >
-                  <FiEdit2 className="h-3.5 w-3.5" /> Edit
-                </button>
-                <button
-                  type="button"
-                  onClick={() => remove(item)}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-md border border-red-100 px-2.5 text-xs font-semibold text-red-600 transition hover:bg-red-50 dark:border-red-900/40 dark:text-red-400 dark:hover:bg-red-950/30"
-                >
-                  <FiTrash2 className="h-3.5 w-3.5" /> Delete
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
+      <div className="p-3"><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={`Search ${title.replace(" Master", "").toLowerCase()}...`} className="h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm outline-none focus:border-[#f84525] dark:border-gray-700 dark:bg-gray-950 dark:text-white" /></div>
+      <CommonTable columns={columns} data={filteredItems} actions={actions} loading={loading} loadingText={`Loading ${title}...`} emptyText="No options added yet." showPagination={items.length > 10} tableClassName="min-w-[640px]" />
     </section>
   );
 };
@@ -147,11 +110,40 @@ const Departments = () => {
   const toast = useToast();
   const { confirm } = useModal();
   const [departments, setDepartments] = useState([]);
+  const [masterData, setMasterData] = useState({});
+  const [masterLoading, setMasterLoading] = useState(false);
   const [form, setForm] = useState(emptyForm);
   const [editingId, setEditingId] = useState("");
-  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [showForm, setShowForm] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const tabItems = [
+    { key: "departments", label: "Departments", type: "department", icon: FiLayers },
+    { key: "bloodGroup", label: "Blood Groups", type: "bloodGroup", title: "Blood Group Master", description: "Blood groups available in employee forms." },
+    { key: "gender", label: "Gender", type: "gender", title: "Gender Master", description: "Gender values available in employee add and update forms." },
+    { key: "qualification", label: "Qualifications", type: "qualification", title: "Qualification Master", description: "Qualification levels used for employee education records." },
+    { key: "employeeType", label: "Employment Types", type: "employeeType", title: "Employment Type Master", description: "Permanent, probation, internship, and custom types." },
+    { key: "designation", label: "Designations", type: "designation", title: "Designation Master", description: "Job designations available in employee forms." },
+    { key: "trainingPeriod", label: "Probation Periods", type: "trainingPeriod", title: "Probation Period Master", description: "Probation durations such as 0.3, 1, 3, or 6 months." },
+    { key: "bondPeriod", label: "Bond Periods", type: "bondPeriod", title: "Bond Period Master", description: "Bond durations such as 15 days, 0.3 or 0.6 years, or 1 year." },
+    { key: "totalExperience", label: "Total Experience", type: "totalExperience", title: "Total Experience Master", description: "Experience values in years, such as 0.3, 0.6, or 1 year." },
+  ];
+  const [activeTab, setActiveTab] = useState("departments");
+  const selectedTab = tabItems.find((tab) => tab.key === activeTab) || tabItems[0];
+
+  const loadAllMasterData = async () => {
+    setMasterLoading(true);
+    try {
+      const results = await Promise.all(tabItems.filter((tab) => tab.key !== "departments").map((tab) => authApi.getMasterOptions(tab.type, { includeInactive: true })));
+      setMasterData(Object.fromEntries(tabItems.filter((tab) => tab.key !== "departments").map((tab, index) => [tab.key, results[index].data.data || []])));
+    } catch (error) {
+      toast.error(error.response?.data?.message || "Unable to load master data");
+    } finally {
+      setMasterLoading(false);
+    }
+  };
+
+  const refreshActiveTab = () => activeTab === "departments" ? loadDepartments() : loadAllMasterData();
 
   const loadDepartments = async () => {
     setLoading(true);
@@ -166,7 +158,7 @@ const Departments = () => {
   };
 
   useEffect(() => {
-    loadDepartments();
+    Promise.all([loadDepartments(), loadAllMasterData()]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -247,13 +239,25 @@ const Departments = () => {
             <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">Manage departments and values used across employee forms.</p>
           </div>
           <div className="flex items-center gap-2">
-            <Button variant="secondary" onClick={loadDepartments} text="Refresh" className="gap-2" />
-            <Button onClick={() => { resetForm(); setShowForm(true); }} text="Add Department" className="gap-2" />
+            <Button variant="secondary" onClick={refreshActiveTab} text="Refresh" className="gap-2" />
+            {activeTab === "departments" && <Button onClick={() => { resetForm(); setShowForm(true); }} text="Add Department" className="gap-2" />}
           </div>
         </div>
       </section>
 
-      {showForm && (
+      <div className="rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900">
+        <div className="flex items-center justify-between border-b border-gray-100 px-4 py-2.5 dark:border-gray-800">
+          <div><p className="text-sm font-semibold text-gray-900 dark:text-gray-100">Master data sections</p><p className="text-xs text-gray-500 dark:text-gray-400">Choose one list to view and manage</p></div>
+          <span className="shrink-0 rounded-full bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-600 dark:bg-gray-800 dark:text-gray-300">{tabItems.findIndex((tab) => tab.key === activeTab) + 1} / {tabItems.length}</span>
+        </div>
+        <nav className="overflow-x-auto px-3 pt-2 scrollbar-thin" aria-label="Master data tabs">
+          <div className="flex min-w-max gap-1" role="tablist">
+            {tabItems.map(({ key, label, icon }) => { const Icon = icon || FiGrid; const selected = activeTab === key; return <button key={key} type="button" role="tab" aria-selected={selected} onClick={() => { setActiveTab(key); if (key !== "departments") setShowForm(false); }} className={`relative inline-flex h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-t-lg border-b-2 px-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f84525]/40 ${selected ? "border-[#f84525] bg-[#fff7f4] text-[#d93a1e] dark:bg-orange-950/25 dark:text-orange-300" : "border-transparent text-gray-600 hover:bg-gray-50 hover:text-gray-950 dark:text-gray-300 dark:hover:bg-gray-800"}`}><Icon className={`h-4 w-4 shrink-0 ${selected ? "text-[#f84525]" : "text-gray-400"}`} />{label}</button>; })}
+          </div>
+        </nav>
+      </div>
+
+      {showForm && activeTab === "departments" && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4 backdrop-blur-[2px]" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) resetForm(); }}>
           <form onSubmit={saveDepartment} onMouseDown={(event) => event.stopPropagation()} className="w-full max-w-md rounded-xl border border-gray-200 bg-white p-5 shadow-2xl dark:border-gray-700 dark:bg-gray-900">
             <div className="flex items-center justify-between border-b border-gray-100 pb-3 dark:border-gray-800">
@@ -276,7 +280,7 @@ const Departments = () => {
         </div>
       )}
 
-      <section className="overflow-hidden rounded-xl border border-[#f1e7e4] bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900">
+      {activeTab === "departments" && <section className="overflow-hidden rounded-xl border border-[#f1e7e4] bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900">
         <div className="flex items-center justify-between border-b border-gray-100 px-4 py-3 dark:border-gray-800">
           <div>
             <h2 className="font-semibold text-gray-950 dark:text-white">Departments</h2>
@@ -318,23 +322,9 @@ const Departments = () => {
             ))}
           </div>
         )}
-      </section>
+      </section>}
 
-      <section>
-        <div className="mb-3">
-          <h2 className="font-semibold text-gray-950 dark:text-white">Employee Master Lists</h2>
-          <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">Reusable values for employee add and update forms.</p>
-        </div>
-        <div className="grid gap-4 lg:grid-cols-2">
-          <MasterOptionsSection type="bloodGroup" title="Blood Group Master" description="Blood groups available in employee forms." />
-          <MasterOptionsSection type="gender" title="Gender Master" description="Gender values available in employee add and update forms." />
-          <MasterOptionsSection type="qualification" title="Qualification Master" description="Qualification levels used for employee education records." />
-          <MasterOptionsSection type="employeeType" title="Employment Type Master" description="Permanent, probation, internship, and custom types." />
-          <MasterOptionsSection type="designation" title="Designation Master" description="Job designations available in employee forms." />
-          <MasterOptionsSection type="trainingPeriod" title="Probation Period Master" description="Probation periods such as 1, 3, or 6 months." />
-          <MasterOptionsSection type="bondPeriod" title="Bond Period Master" description="Bond durations such as 15 days, 1 month, 2 months, or 3 months." />
-        </div>
-      </section>
+      {activeTab !== "departments" && <MasterOptionsSection key={selectedTab.type} type={selectedTab.type} title={selectedTab.title} description={selectedTab.description} items={masterData[activeTab] || []} setItems={(update) => setMasterData((current) => ({ ...current, [activeTab]: typeof update === "function" ? update(current[activeTab] || []) : update }))} loading={masterLoading} />}
     </div>
   );
 };

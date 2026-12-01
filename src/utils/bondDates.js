@@ -7,7 +7,7 @@ export const bondEndDateFromDuration = (joiningDate, duration) => {
   const amount = Number(match[1]);
   const unit = match[2].toLowerCase();
   const monthOffset = unit.startsWith("year") ? amount * 12 : amount;
-  if (!Number.isFinite(amount) || amount < 1 || (unit.startsWith("day") && !Number.isInteger(amount)) || !Number.isInteger(monthOffset) || monthOffset > 1200 || (unit.startsWith("day") && amount > 36500)) return "";
+  if (!Number.isFinite(amount) || amount <= 0 || (unit.startsWith("day") && !Number.isInteger(amount)) || (unit.startsWith("year") && !Number.isInteger(amount * 12)) || !Number.isInteger(monthOffset) || monthOffset > 1200 || (unit.startsWith("day") && amount > 36500)) return "";
   if (unit.startsWith("day")) date.setUTCDate(date.getUTCDate() + amount);
   else {
     const targetMonth = date.getUTCMonth() + monthOffset;

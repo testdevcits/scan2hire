@@ -4,6 +4,7 @@ export const newEmployment = (isLastCompany = false) => ({ id: crypto.randomUUID
 export const experienceError = (form, documents = true) => {
   if (form.experienceType !== "Experienced") return "";
   if (!Number.isFinite(Number(form.totalExperienceYears)) || Number(form.totalExperienceYears) <= 0) return "Enter total experience greater than zero.";
+  if (Number(form.totalExperienceYears) > 20 || Math.round(Number(form.totalExperienceYears) * 10) !== Number(form.totalExperienceYears) * 10) return "Total experience must be between 0.1 and 20 years, in 0.1 year increments.";
   const companies = form.previousEmployments || [];
   if (!companies.length) return "Add at least one previous company.";
   if (companies.filter((item) => item.isLastCompany).length !== 1) return "Select one last company.";
