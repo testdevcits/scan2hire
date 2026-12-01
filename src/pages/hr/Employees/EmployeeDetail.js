@@ -559,11 +559,14 @@ const EmployeeDetail = () => {
   };
   const previewDocument = async (document) => {
     try {
-      const isPdf = String(document.type || '').toLowerCase().includes('pdf') || String(document.type || '').toLowerCase() === 'raw' || /\/raw\/upload\//i.test(document.url) || /\.pdf(?:$|[?#])/i.test(document.url);
-      const response = isPdf
-        ? await API.get('/hr/document-preview', { params: { url: document.url }, responseType: 'blob' })
-        : await fetch(document.url);
-      const blob = isPdf ? response.data : await response.blob();
+      const documentUrl = String(document.url || '');
+      const isDataUri = documentUrl.startsWith('data:');
+      const isPdf = String(document.type || '').toLowerCase().includes('pdf') || String(document.type || '').toLowerCase() === 'raw' || /^data:application\/pdf/i.test(documentUrl) || /\/raw\/upload\//i.test(documentUrl) || /\.pdf(?:$|[?#])/i.test(documentUrl);
+      const blob = isDataUri
+        ? await (await fetch(documentUrl)).blob()
+        : isPdf
+          ? (await API.get('/hr/document-preview', { params: { url: documentUrl }, responseType: 'blob' })).data
+          : await (await fetch(documentUrl)).blob();
       if (!blob || (blob.type === 'application/json' && blob.size < 10000)) throw new Error('Unable to load document');
       if (isPdf) {
         const bytes = await blob.arrayBuffer();
@@ -1434,7 +1437,7 @@ const EmployeeDetail = () => {
           </section>}
 
           {editStep === 5 && (hrCanViewModule("employeeDocuments") || canManageDocuments) && <div id="edit-step-5" className="space-y-6 pt-4">
-        {canManageDocuments && <EmploymentHistory compact onView={hrCanViewModule("employeeDocuments") ? setDocumentPreview : undefined} onDownload={hrCanDownloadModule("employeeDocuments") ? downloadEmployeeDocument : undefined} className="md:col-span-2" form={editForm} setForm={setEditForm} documents onFiles={handleEmploymentFiles} />}
+        {canManageDocuments && <EmploymentHistory compact hideUploaded={false} onView={hrCanViewModule("employeeDocuments") ? previewDocument : undefined} onDownload={hrCanDownloadModule("employeeDocuments") ? downloadEmployeeDocument : undefined} className="md:col-span-2" form={editForm} setForm={setEditForm} documents onFiles={handleEmploymentFiles} />}
 
           {hrCanViewModule("employeeDocuments") && editForm.qualifications.length > 0 && <section className="space-y-3">
             <h3 className="font-semibold">Qualification Marksheets</h3>

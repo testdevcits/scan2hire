@@ -203,6 +203,15 @@ const FileUploadField = ({
             ) : null}
           </div>
         ) : null}
+        {!canShowImagePreview && !canShowPdfPreview && (selectedPreviewUrl || currentFileLabel) && (onPreviewCurrent || onDownloadCurrent) ? (
+          <div className="mt-3 flex items-center justify-between gap-3 rounded-sm border border-gray-200 bg-white p-2 dark:border-gray-700 dark:bg-gray-900">
+            <span className="min-w-0 truncate text-xs text-gray-600 dark:text-gray-300">{fileName || currentFileLabel || "Uploaded document"}</span>
+            <div className="flex shrink-0 gap-2">
+              {onPreviewCurrent ? <button type="button" onClick={onPreviewCurrent} className="inline-flex items-center gap-1 rounded-sm border border-[#ffd0c7] px-2.5 py-1 text-xs font-semibold text-[#f84525] hover:bg-[#fff1ed] dark:border-gray-600 dark:text-[#ff8066]"><FiEye /> View</button> : null}
+              {onDownloadCurrent ? <button type="button" onClick={onDownloadCurrent} className="inline-flex items-center gap-1 rounded-sm border border-blue-200 px-2.5 py-1 text-xs font-semibold text-blue-700 hover:bg-blue-50 dark:border-gray-600 dark:text-blue-300"><FiDownload /> Download</button> : null}
+            </div>
+          </div>
+        ) : null}
       </div>
       {fileName && !canShowImagePreview && !canShowPdfPreview ? <span className="mt-1 text-xs text-gray-500 dark:text-gray-400">{fileName}</span> : null}
       {previewText && onPreview ? (

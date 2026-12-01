@@ -150,10 +150,19 @@ const EmployeeCreate = () => {
     if (!url || !canViewEmployeeDocuments) return;
     const documentUrl = String(url);
     const normalizedType = String(type).toLowerCase();
-    const isImage = normalizedType.includes("image") || /\.(jpe?g|png|webp|gif|bmp|svg)(?:$|[?#])/i.test(documentUrl);
-    let isPdf = normalizedType.includes("pdf") || /\.pdf(?:$|[?#])/i.test(documentUrl);
+    const isDataUri = documentUrl.startsWith("data:");
+    let isPdf = normalizedType.includes("pdf") || /^data:application\/pdf/i.test(documentUrl) || /\.pdf(?:$|[?#])/i.test(documentUrl);
+    const isImage = !isPdf && (normalizedType.includes("image") || ["jpg", "jpeg", "png", "webp", "gif", "bmp", "svg"].includes(normalizedType) || /^data:image\//i.test(documentUrl) || /\.(jpe?g|png|webp|gif|bmp|svg)(?:$|[?#])/i.test(documentUrl));
     try {
-      let previewUrl = url;
+      if (isDataUri && isPdf) {
+        const blob = await (await fetch(documentUrl)).blob();
+        setDocumentPreview({ title: label || "Employee document", bytes: await blob.arrayBuffer(), previewType: "pdf" });
+        return;
+      }
+      if (isDataUri && isImage) {
+        setDocumentPreview({ title: label || "Employee document", url: documentUrl, previewType: "image" });
+        return;
+      }
       if (!isImage) {
         const response = await hrApi.previewEmployeeDocument(url);
         const bytes = await response.data.arrayBuffer();
@@ -163,7 +172,7 @@ const EmployeeCreate = () => {
         setDocumentPreview({ title: label || "Employee document", bytes, previewType: "pdf" });
         return;
       }
-      setDocumentPreview({ title: label || "Employee document", url: previewUrl, previewType: isImage ? "image" : isPdf ? "pdf" : "file" });
+      setDocumentPreview({ title: label || "Employee document", url: documentUrl, previewType: "image" });
     } catch (error) {
       toast.error(error.response?.data?.message || "Unable to view document");
     }
@@ -704,7 +713,7 @@ const EmployeeCreate = () => {
             <CalendarPicker label="Date of Birth / Birthday" mode="date" value={form.dob} error={fieldErrors.dob} onChange={(value) => setForm((current) => ({ ...current, dob: value, celebrateDob: current.celebrateDob === current.dob ? value : current.celebrateDob }))} />
             <CalendarPicker label="Celebrate DOB" error={fieldErrors.celebrateDob} labelAddon={<label className="inline-flex items-center gap-1 text-xs font-normal"><input type="checkbox" checked={Boolean(form.dob && form.celebrateDob === form.dob)} onChange={(event) => setForm((current) => ({ ...current, celebrateDob: event.target.checked ? current.dob : "" }))} /> Same as DOB</label>} mode="date" value={form.celebrateDob} onChange={(value) => setForm((current) => ({ ...current, celebrateDob: value }))} />
             <div className="md:col-span-3 grid gap-3 border-t border-gray-200 pt-4 sm:grid-cols-3">
-              {[['aadhaarCard', 'Aadhaar Card'], ['panCard', 'PAN Card'], ['bloodGroupProof', 'Blood Group Proof']].map(([key, label]) => <FileUploadField key={key} label={label} name={key} accept=".pdf,.jpg,.jpeg,.png,.webp" hint="JPG, PNG, WEBP or PDF · up to 5 MB" fileName={form.documents[key]?.name || (existingDocuments[key]?.url ? "Uploaded document" : "")} selectedPreviewUrl={existingDocuments[key]?.url} onPreviewCurrent={existingDocuments[key]?.url && canViewEmployeeDocuments ? () => previewEmployeeDocument(existingDocuments[key].url, label, existingDocuments[key].resource_type || existingDocuments[key].format) : undefined} onDownloadCurrent={existingDocuments[key]?.url && canDownloadEmployeeDocuments ? () => downloadEmployeeDocument(existingDocuments[key].url, label) : undefined} onChange={(event) => handleProof(key, event.target.files?.[0])} />)}
+              {[['aadhaarCard', 'Aadhaar Card'], ['panCard', 'PAN Card'], ['bloodGroupProof', 'Blood Group Proof']].map(([key, label]) => { const file = form.documents[key] || existingDocuments[key]; const url = form.documents[key]?.dataUri || existingDocuments[key]?.url; const type = form.documents[key]?.type || existingDocuments[key]?.resource_type || existingDocuments[key]?.format; return <FileUploadField key={key} label={label} name={key} accept=".pdf,.jpg,.jpeg,.png,.webp" hint="JPG, PNG, WEBP or PDF · up to 5 MB" fileName={file?.name || (existingDocuments[key]?.url ? "Uploaded document" : "")} selectedPreviewUrl={url} previewType={type === "raw" || type === "pdf" || type === "application/pdf" ? "pdf" : type?.startsWith("image/") || type === "image" ? "image" : undefined} onPreviewCurrent={url && canViewEmployeeDocuments ? () => previewEmployeeDocument(url, label, type) : undefined} onDownloadCurrent={existingDocuments[key]?.url && canDownloadEmployeeDocuments ? () => downloadEmployeeDocument(existingDocuments[key].url, label) : undefined} onChange={(event) => handleProof(key, event.target.files?.[0])} />; })}
             </div>
             <div className="md:col-span-3 flex items-center gap-4 pt-3 text-lg font-semibold"><span>Contact details</span><span aria-hidden="true" className="h-0.5 flex-1 bg-gray-300 dark:bg-gray-600" /></div>
             <InputField label="Personal Email" name="personalEmail" type="email" value={form.personalEmail} onChange={handleChange} error={fieldErrors.personalEmail} />
@@ -776,7 +785,7 @@ const EmployeeCreate = () => {
             <InputField label="Bank Name" name="bankName" value={form.bankName} onChange={handleChange} maxLength={100} />
             <InputField label="Bank Account Number" name="bankAccountNumber" value={form.bankAccountNumber} onChange={handleChange} inputMode="numeric" maxLength={18} />
             <InputField label="Bank IFSC Code" name="bankIfscCode" value={form.bankIfscCode} onChange={handleChange} maxLength={11} />
-            <div className="md:col-span-3"><FileUploadField label="Bank Proof / Passbook" name="passbook" accept=".pdf,.jpg,.jpeg,.png,.webp" hint="PDF, JPG, PNG or WEBP · up to 5 MB" onChange={(event) => handleProof("passbook", event.target.files?.[0])} fileName={form.documents.passbook?.name} /></div>
+            <div className="md:col-span-3"><FileUploadField label="Bank Proof / Passbook" name="passbook" accept=".pdf,.jpg,.jpeg,.png,.webp" hint="PDF, JPG, PNG or WEBP · up to 5 MB" onChange={(event) => handleProof("passbook", event.target.files?.[0])} fileName={form.documents.passbook?.name || existingDocuments.passbook?.name || (existingDocuments.passbook?.url ? "Uploaded document" : "")} currentFileLabel={existingDocuments.passbook?.url ? "Uploaded document" : undefined} selectedPreviewUrl={form.documents.passbook?.dataUri || existingDocuments.passbook?.url} previewType={form.documents.passbook?.type === "application/pdf" || existingDocuments.passbook?.format === "pdf" || existingDocuments.passbook?.resource_type === "raw" ? "pdf" : form.documents.passbook?.type?.startsWith("image/") || existingDocuments.passbook?.resource_type === "image" ? "image" : undefined} onPreviewCurrent={(form.documents.passbook?.dataUri || existingDocuments.passbook?.url) && canViewEmployeeDocuments ? () => previewEmployeeDocument(form.documents.passbook?.dataUri || existingDocuments.passbook.url, "Bank Proof / Passbook", form.documents.passbook?.type || existingDocuments.passbook?.format || (existingDocuments.passbook?.resource_type === "raw" ? "pdf" : existingDocuments.passbook?.resource_type)) : undefined} onDownloadCurrent={existingDocuments.passbook?.url && canDownloadEmployeeDocuments ? () => downloadEmployeeDocument(existingDocuments.passbook.url, "Bank Proof / Passbook") : undefined} /></div>
           </>
         ) : null}
 
@@ -795,7 +804,7 @@ const EmployeeCreate = () => {
             <h3 className="mb-3 font-semibold text-gray-900">Upload remaining documents</h3>
             <FileUploadField label="Employee Photo" error={uploadErrors["employee-photo"]} name="employee-photo" accept=".jpg,.jpeg,.png,.webp" hint="White-background JPG, PNG or WEBP · up to 5 MB" onChange={(event) => handlePhoto(event.target.files?.[0])} fileName={form.photo?.name || (existingDocuments.photo?.url ? "Uploaded photo" : "")} selectedPreviewUrl={existingDocuments.photo?.url} previewType="image" currentFileLabel={existingDocuments.photo?.url ? "Uploaded photo" : undefined} onPreviewCurrent={existingDocuments.photo?.url && canViewEmployeeDocuments ? () => previewEmployeeDocument(existingDocuments.photo.url, "Employee Photo", "image") : undefined} onDownloadCurrent={existingDocuments.photo?.url && canDownloadEmployeeDocuments ? () => downloadEmployeeDocument(existingDocuments.photo.url, "Employee Photo") : undefined} />
             <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {employeeCreateDocumentFields.map(([key, label]) => <FileUploadField key={key} error={uploadErrors[key]} label={label} name={key} accept=".pdf,.jpg,.jpeg,.png,.webp" hint={["aadhaarCard", "panCard", "bloodGroupProof"].includes(key) ? "White-background scan or full-page PDF · JPG, PNG, WEBP or PDF · up to 5 MB" : "PDF, JPG, PNG or WEBP · up to 5 MB"} onChange={(event) => handleProof(key, event.target.files?.[0])} fileName={form.documents[key]?.name || existingDocuments[key]?.name || (existingDocuments[key]?.url ? "Uploaded document" : "")} currentFileLabel={existingDocuments[key]?.url ? "Uploaded document" : undefined} selectedPreviewUrl={existingDocuments[key]?.url} previewType={existingDocuments[key]?.format === "pdf" ? "pdf" : undefined} onPreviewCurrent={existingDocuments[key]?.url && canViewEmployeeDocuments ? () => previewEmployeeDocument(existingDocuments[key].url, label, existingDocuments[key].resource_type || existingDocuments[key].format) : undefined} onDownloadCurrent={existingDocuments[key]?.url && canDownloadEmployeeDocuments ? () => downloadEmployeeDocument(existingDocuments[key].url, label) : undefined} />)}
+              {employeeCreateDocumentFields.map(([key, label]) => { const file = form.documents[key] || existingDocuments[key]; const url = form.documents[key]?.dataUri || existingDocuments[key]?.url; const type = form.documents[key]?.type || existingDocuments[key]?.resource_type || existingDocuments[key]?.format; return <FileUploadField key={key} error={uploadErrors[key]} label={label} name={key} accept=".pdf,.jpg,.jpeg,.png,.webp" hint={["aadhaarCard", "panCard", "bloodGroupProof"].includes(key) ? "White-background scan or full-page PDF · JPG, PNG, WEBP or PDF · up to 5 MB" : "PDF, JPG, PNG or WEBP · up to 5 MB"} onChange={(event) => handleProof(key, event.target.files?.[0])} fileName={file?.name || (existingDocuments[key]?.url ? "Uploaded document" : "")} currentFileLabel={existingDocuments[key]?.url ? "Uploaded document" : undefined} selectedPreviewUrl={url} previewType={type === "raw" || type === "pdf" || type === "application/pdf" ? "pdf" : type?.startsWith("image/") || type === "image" ? "image" : undefined} onPreviewCurrent={url && canViewEmployeeDocuments ? () => previewEmployeeDocument(url, label, type) : undefined} onDownloadCurrent={existingDocuments[key]?.url && canDownloadEmployeeDocuments ? () => downloadEmployeeDocument(existingDocuments[key].url, label) : undefined} />; })}
             </div>
           </div>
         ) : null}
