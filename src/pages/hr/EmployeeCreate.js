@@ -347,7 +347,7 @@ const EmployeeCreate = () => {
     const { name, value } = event.target;
     setFieldErrors((current) => ({ ...current, [name]: validateMobileField(name, value) }));
   };
-  const handleSelect = (name) => (value) => setForm((current) => ({ ...current, [name]: value, ...(name === "experienceType" && value === "Experienced" && !current.previousEmployments.length ? { previousEmployments: [newEmployment(true)] } : {}) }));
+  const handleSelect = (name) => (value) => setForm((current) => ({ ...current, [name]: value, ...(name === "experienceType" && ["Experienced", "Intern"].includes(value) && !current.previousEmployments.length ? { previousEmployments: [newEmployment(true)] } : {}) }));
   const handleBondPeriodSelect = (value) => setForm((current) => ({ ...current, bondPeriodDuration: value, bondEndDate: value ? bondEndDateFromDuration(current.dateOfJoining, value) : "" }));
   useEffect(() => {
     const fullName = [form.firstName, form.middleName, form.lastName].filter(Boolean).join(" ").trim();
@@ -619,8 +619,8 @@ const EmployeeCreate = () => {
         password: useDefaultPassword ? "" : form.password,
         salaryOnHold: Boolean(form.salaryOnHold),
         ...(isEditMode ? { employeeRecords: { current: { bondEndDate: form.bondEndDate, bondPeriodDuration: form.bondPeriodDuration } } } : {}),
-        previousEmployments: form.experienceType === "Experienced" ? form.previousEmployments : [],
-        totalExperienceYears: form.experienceType === "Experienced" ? form.totalExperienceYears : 0,
+        previousEmployments: ["Experienced", "Intern"].includes(form.experienceType) ? form.previousEmployments : [],
+        totalExperienceYears: ["Experienced", "Intern"].includes(form.experienceType) ? form.totalExperienceYears : 0,
         salarySlips: [],
         documents: Object.fromEntries(employeeCreateDocumentFields.filter(([key]) => form.documents[key]).map(([key]) => [key, form.documents[key]])),
         chequeBankName: form.bankName,
@@ -746,8 +746,8 @@ const EmployeeCreate = () => {
             <Checkbox label="Bond Document Cheque" description="Select if a cheque is being provided for the bond." compact className="md:col-span-3 min-h-11 rounded-md border border-gray-200 px-3 py-2 dark:border-gray-700" checked={Boolean(form.bondDocumentCheque)} onChange={(checked) => setForm((current) => ({ ...current, bondDocumentCheque: checked, ...(!checked ? { chequeNumber: "", chequeAccountNumber: "", chequeAmount: "", chequeDate: "" } : {}) }))} />
             {form.bondDocumentCheque && <div className="md:col-span-3 grid grid-cols-1 items-start gap-4 md:grid-cols-3"><InputField label="Cheque Number" name="chequeNumber" value={form.chequeNumber} onChange={handleChange} /><InputField label="Cheque Account Number" name="chequeAccountNumber" value={form.chequeAccountNumber} onChange={handleChange} /><InputField label="Cheque Amount" name="chequeAmount" value={form.chequeAmount} onChange={handleChange} /><CalendarPicker label="Cheque Date" mode="date" value={form.chequeDate} onChange={(value) => setForm((current) => ({ ...current, chequeDate: value }))} /><div className="md:col-span-3"><FileUploadField label="Bond / Cheque Document" name="bondDocument" accept=".pdf,.jpg,.jpeg,.png,.webp" hint="PDF, JPG, PNG or WEBP · up to 5 MB" onChange={(event) => handleProof("bondDocument", event.target.files?.[0])} fileName={form.documents.bondDocument?.name} /></div></div>}
             <div className="md:col-span-3 grid grid-cols-1 items-end gap-4 border-t border-gray-200 pt-4 md:grid-cols-3">
-              <CustomDropdown label="Experience" value={form.experienceType} onChange={handleSelect("experienceType")} options={["Fresher", "Experienced"]} />
-              {form.experienceType === "Experienced" ? <CustomDropdown label="Total Experience (Years)" value={form.totalExperienceYears} onChange={handleSelect("totalExperienceYears")} options={masterOptions.totalExperience} placeholder="Select total experience" searchable portalMenu /> : null}
+              <CustomDropdown label="Experience" value={form.experienceType} onChange={handleSelect("experienceType")} options={["Fresher", "Experienced", "Intern"]} />
+              {["Experienced", "Intern"].includes(form.experienceType) ? <CustomDropdown label="Total Experience (Years)" value={form.totalExperienceYears} onChange={handleSelect("totalExperienceYears")} options={masterOptions.totalExperience} placeholder="Select total experience" searchable portalMenu /> : null}
             </div>
           </>
         ) : null}

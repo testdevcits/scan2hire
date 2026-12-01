@@ -10,10 +10,10 @@ export default function EmployeeBackgroundDetails({ employee }) {
         <DetailItem plain label="Experience Type" value={valueOrEmpty(employee.experienceType)} />
         <DetailItem plain label="Total Experience (Years)" value={valueOrEmpty(employee.totalExperienceYears)} />
       </div>
-      {employee.experienceType === "Experienced" ? (employee.previousEmployments || []).length ? <div className="mt-4 space-y-4">{employee.previousEmployments.map((company, index) => <div key={company.id || index} className="rounded-lg border border-gray-200 p-4 dark:border-gray-700">
+      {["Experienced", "Intern"].includes(employee.experienceType) ? (employee.previousEmployments || []).length ? <div className="mt-4 space-y-4">{employee.previousEmployments.map((company, index) => <div key={company.id || index} className="rounded-lg border border-gray-200 p-4 dark:border-gray-700">
         <div className="flex flex-wrap items-center gap-2"><h4 className="text-sm font-semibold">{valueOrEmpty(company.companyName)}</h4>{company.isLastCompany && <span className="rounded-full bg-orange-50 px-2 py-1 text-xs text-orange-700">Last company</span>}</div>
         <div className="grid gap-x-6 md:grid-cols-2"><DetailItem plain label="Designation" value={valueOrEmpty(company.designation)} /><DetailItem plain label="Joining Date" value={dateLabel(company.joiningDate)} /><DetailItem plain label="Leaving Date" value={dateLabel(company.leavingDate)} /></div>
-      </div>)}</div> : <p className="mt-4 text-sm text-gray-500">No previous companies recorded.</p> : null}
+      </div>)}</div> : <p className="mt-4 text-sm text-gray-500">{employee.experienceType === "Intern" ? "No internship experience recorded." : "No previous companies recorded."}</p> : null}
     </Panel>
     <Panel title="Qualifications">
       {(employee.qualifications || []).length ? <div className="space-y-4">{employee.qualifications.map((item, index) => <div key={item.id || index} className="rounded-lg border border-gray-200 p-4 dark:border-gray-700"><h4 className="text-sm font-semibold">{valueOrEmpty(item.level)}</h4><div className="grid gap-x-6 md:grid-cols-2">
