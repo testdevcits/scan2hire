@@ -20,14 +20,6 @@ const FilePreviewModal = ({ title, url, onClose }) => {
             {title || "Preview"}
           </h2>
           <div className="flex items-center gap-2 shrink-0">
-            <a
-              href={url}
-              target="_blank"
-              rel="noreferrer"
-              className="text-sm text-[#f84525] underline"
-            >
-              Open
-            </a>
             <button
               type="button"
               onClick={onClose}

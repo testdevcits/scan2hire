@@ -4,6 +4,7 @@ import ProbationManagement from "../../../components/common/ProbationManagement"
 import { hrAccessModules } from "../../../config/hrAccessModules";
 import EmployeeDocumentReview from "../../../components/documents/EmployeeDocumentReview";
 import { useApi } from "../../../contexts/ApiContext";
+import API from "../../../api/axios";
 import { useEmployee } from "../../../contexts/Hr/EmployeeContext";
 import "./EmployeeDetail.css";
 import EmployeeBackgroundDetails, { EmployeeChecklistDetails } from "../../../components/common/EmployeeBackgroundDetails";
@@ -569,9 +570,11 @@ const EmployeeDetail = () => {
         setDocumentPreview({ ...document, url: blobUrl, objectUrl: blobUrl });
       }
     } catch (error) {
-      // If the backend proxy is unavailable, let the browser render the public
-      // Cloudinary PDF directly inside the modal instead of forcing a download.
-      toast.error(error.response?.data?.message || "Unable to preview this document. Please try again.");
+      let message = error.response?.data?.message;
+      if (error.response?.data instanceof Blob) {
+        try { message = JSON.parse(await error.response.data.text()).message; } catch { /* Use the default message for non-JSON errors. */ }
+      }
+      toast.error(message || "Unable to preview this document. Please try again.");
     }
   };
 
@@ -1466,7 +1469,7 @@ const EmployeeDetail = () => {
                   fileName={documentFiles[key]?.length ? `${documentFiles[key].length} file(s) selected` : existingDocumentFiles[key]}
                   selectedFile={documentFiles[key]?.[0] || null}
                   uploaded={Boolean(documentFiles[key]?.length || existingDocumentFiles[key])}
-                  onPreviewCurrent={employee?.documents?.salarySlips?.[0]?.url && hrCanViewModule("employeeDocuments") ? () => setDocumentPreview({ label: "Salary Slips", url: employee.documents.salarySlips[0].url, type: employee.documents.salarySlips[0].resource_type }) : undefined}
+                  onPreviewCurrent={employee?.documents?.salarySlips?.[0]?.url && hrCanViewModule("employeeDocuments") ? () => previewDocument({ label: "Salary Slips", url: employee.documents.salarySlips[0].url, type: employee.documents.salarySlips[0].resource_type }) : undefined}
                   onDownloadCurrent={employee?.documents?.salarySlips?.[0]?.url && hrCanDownloadModule("employeeDocuments") ? () => downloadEmployeeDocument(employee.documents.salarySlips[0].url, "Salary Slips") : undefined}
                   onChange={(event) => setDocumentFiles((current) => ({ ...current, [key]: Array.from(event.target.files || []).slice(0, 10) }))}
                   disabled={savingProfile || savingDocuments || !canManageDocuments}
@@ -1483,7 +1486,7 @@ const EmployeeDetail = () => {
                 fileName={documentFiles[key]?.name || existingDocumentFiles[key]}
                 selectedFile={documentFiles[key] || null}
                 uploaded={Boolean(documentFiles[key] || existingDocumentFiles[key])}
-                onPreviewCurrent={employee?.documents?.[key]?.url && hrCanViewModule("employeeDocuments") ? () => setDocumentPreview({ label, url: employee.documents[key].url, type: employee.documents[key].resource_type || employee.documents[key].format }) : undefined}
+                onPreviewCurrent={employee?.documents?.[key]?.url && hrCanViewModule("employeeDocuments") ? () => previewDocument({ label, url: employee.documents[key].url, type: employee.documents[key].resource_type || employee.documents[key].format }) : undefined}
                 onDownloadCurrent={employee?.documents?.[key]?.url && hrCanDownloadModule("employeeDocuments") ? () => downloadEmployeeDocument(employee.documents[key].url, label) : undefined}
                 error={documentErrors[key]}
                 onChange={async (event) => {
@@ -1675,6 +1678,7 @@ const EmployeeDetail = () => {
           })}
           {!documentItems.some(([key]) => { const item = employee.documents?.[key]; return Array.isArray(item) ? item.length > 0 : Boolean(item?.url); }) && <p className="rounded border border-gray-200 bg-gray-50 p-4 text-sm text-gray-500">No uploaded documents found.</p>}
           </div>
+          {employee.previousEmployments?.some((company) => Object.values(company.documents || {}).some((value) => Array.isArray(value) ? value.some((file) => file?.url) : value?.url)) && <div className="mt-6"><div className="mb-3 flex items-center gap-3"><h3 className="shrink-0 text-base font-semibold text-gray-900 dark:text-gray-100">Previous Company Documents</h3><span aria-hidden="true" className="h-0.5 flex-1 bg-gray-200 dark:bg-gray-700" /></div><div className="divide-y divide-gray-200 rounded border border-gray-200 dark:divide-gray-700 dark:border-gray-700">{employee.previousEmployments.flatMap((company) => Object.entries(company.documents || {}).flatMap(([key, value]) => (Array.isArray(value) ? value : [value]).filter((file) => file?.url).map((file, index) => ({ company, key, file, index })))).map(({ company, key, file, index }) => { const label = key === "salarySlips" ? `Salary Slip ${index + 1}` : key.replace(/([A-Z])/g, " $1").replace(/^./, (char) => char.toUpperCase()); return <div key={`${company.id || company._id || company.companyName}-${key}-${index}`} className="flex flex-wrap items-center justify-between gap-3 px-3 py-3 text-sm"><span className="font-medium text-gray-800 dark:text-gray-100">{company.companyName || "Previous Company"} — {label}</span><button type="button" onClick={() => previewDocument({ label: `${company.companyName || "Previous Company"} — ${label}`, url: file.url, type: file.resource_type || file.format })} className="inline-flex items-center gap-1.5 rounded-sm border border-orange-200 px-3 py-2 text-xs font-semibold text-[#f84525] hover:bg-orange-50 dark:border-gray-600 dark:hover:bg-gray-800"><FiEye /> View</button></div>; })}</div></div>}
         </div>
         {canManageDocuments && <form onSubmit={saveEmployeeDocuments} className="mt-8 border-t-2 border-gray-200 pt-6 dark:border-gray-700">
           <div className="mb-5"><h3 className="text-base font-semibold text-gray-900 dark:text-gray-100">Upload / Replace Documents</h3><p className="mt-1 text-xs text-gray-500 dark:text-gray-400">Choose files below, then select Save Documents to upload your changes.</p></div>
