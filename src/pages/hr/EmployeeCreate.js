@@ -543,7 +543,7 @@ const EmployeeCreate = () => {
       return;
     }
     const error = experienceError(form);
-    if (error) { setStep(5); toast.error(error); return; }
+    if (error) { setStep(2); toast.error(error); return; }
     let validatedReviews = [];
     if (isEditMode) {
       try { validatedReviews = validateEditedSalaryReviews(); }
@@ -573,7 +573,11 @@ const EmployeeCreate = () => {
       const sizeErrors = employeeUploadErrors(payload);
       setUploadErrors(sizeErrors);
       if (Object.keys(sizeErrors).length) {
-        setStep(Object.keys(sizeErrors).some((key) => key.startsWith("qualification-marksheet-")) ? 2 : 5);
+        const uploadErrorKeys = Object.keys(sizeErrors);
+        const uploadStep = uploadErrorKeys.some((key) => key.startsWith("qualification-marksheet-") || key === "bondDocument") ? 2
+          : uploadErrorKeys.includes("passbook") ? 3
+            : uploadErrorKeys.includes("addressProof") ? 4 : 5;
+        setStep(uploadStep);
         toast.error("Uploads are too large together. Reduce the files marked below.");
         return;
       }
