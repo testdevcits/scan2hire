@@ -269,7 +269,7 @@ export default function AuditLogs() {
   }, {});
 
   return (
-    <div className="activity-logs-page space-y-5 rounded-2xl bg-[#f0f0f0] p-4 dark:bg-gray-950 sm:p-6">
+    <div className="activity-logs-page space-y-5 rounded-2xl  p-2 dark:bg-gray-950 sm:p-4">
       <div className="flex flex-col justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Activity Logs</h1>
