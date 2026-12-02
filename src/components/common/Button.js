@@ -26,7 +26,7 @@ const Button = ({
       onClick={onClick}
       disabled={disabled || loading}
       title={title}
-      className={`py-2 px-4 rounded-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
+      className={`py-2 px-4 rounded-md font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
         variants[variant] || variants.primary
       } ${className}`}
     >

@@ -1,6 +1,7 @@
 /* eslint-disable */
 import { useApi } from "../../contexts/ApiContext";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   FiCalendar,
   FiCopy,
@@ -98,7 +99,7 @@ const calculateLiveAttendance = (attendanceRecord, currentTime = new Date()) => 
 
 const Card = ({ className = "", children }) => (
   <div
-    className={`bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-2xl shadow-sm ${className}`}
+    className={`bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-[22px] shadow-sm ${className}`}
   >
     {children}
   </div>
@@ -173,6 +174,7 @@ const StatusPill = ({ runningBreak, dayStarted, dayEnded }) => {
 
 const EmployeeDashboard = ({ section = "all" }) => {
   const { employeeApi } = useApi();
+  const navigate = useNavigate();
   const isDashboard = section === "all";
   const toast = useToast();
   const { confirm } = useModal();
@@ -528,6 +530,18 @@ const EmployeeDashboard = ({ section = "all" }) => {
   );
   const earnedLeaveRemaining = leaveBalance?.earned_leave?.remaining ?? 0;
   const birthdayPreview = birthdayReminders.slice(0, 4);
+  const dashboardDate = new Date();
+  const calendarDaysInMonth = new Date(dashboardDate.getFullYear(), dashboardDate.getMonth() + 1, 0).getDate();
+  const calendarStartOffset = new Date(dashboardDate.getFullYear(), dashboardDate.getMonth(), 1).getDay();
+  const attendedDays = new Set(currentMonthAttendance.map((item) => Number(item.dateKey?.slice(8, 10))));
+  const workHoursWeek = Array.from({ length: 7 }, (_, index) => {
+    const date = addDays(dashboardDate, index - 6);
+    const dateKey = toDateKey(date);
+    const record = attendance.find((item) => item.dateKey === dateKey);
+    return { dateKey, label: date.toLocaleDateString(undefined, { weekday: "short" }), hours: (record?.totalWorkMinutes || 0) / 60 };
+  });
+  const maxWorkHours = Math.max(8, ...workHoursWeek.map((item) => item.hours));
+  const documentLabels = { photo: "Photo", aadhaarCard: "Aadhaar card", panCard: "PAN card", passbook: "Passbook", degree: "Degree", resume: "Resume" };
 
   const currentAssignedInterviews = useMemo(
     () => {
@@ -561,59 +575,96 @@ const EmployeeDashboard = ({ section = "all" }) => {
     const required = ["photo", "aadhaarCard", "panCard", "passbook", "degree", "resume"];
     return required.filter((key) => !profile?.documents?.[key]?.url);
   }, [profile]);
+  const uploadedDocumentCount = 6 - missingDocuments.length;
 
   if (pageLoading) return <CommonLoader text="Loading employee dashboard..." />;
 
   return (
     <>
     {birthdaySplash && <div className={`birthday-overlay birthday-theme-${birthdayTheme} fixed inset-0 z-[100] flex min-h-screen items-center justify-center overflow-hidden bg-[#f9c8dc] p-6`}><div className="birthday-stage" aria-hidden="true"><div className="birthday-confetti">{Array.from({ length: 28 }, (_, index) => <i key={index} style={{ left: `${(index * 37) % 100}%`, top: `${(index * 53) % 100}%`, animationDelay: `${(index % 7) * 0.3}s`, '--confetti-rotate': `${index * 31}deg` }} />)}</div><div className="birthday-balloons">{Array.from({ length: 12 }, (_, index) => <span key={index} className={`birthday-balloon balloon-${index % 5}`} style={{ left: `${(index * 31 + 7) % 96}%`, animationDelay: `${-((index * 1.73) % 8)}s`, '--balloon-sway': `${index % 2 ? 32 : -32}px`, '--balloon-duration': `${6 + (index % 5) * 1.1}s`, '--balloon-start': `${index % 3 === 0 ? 25 + index * 4 : 105 + index * 5}px`, '--balloon-scale': `${0.78 + (index % 4) * 0.13}` }}><i /><b /></span>)}</div></div><div className="relative z-10 w-full max-w-md rounded-[2rem] border border-white/80 bg-[#fffafb]/95 px-8 pb-8 pt-7 text-center shadow-[0_25px_70px_#713c6650] backdrop-blur birthday-card"><div className="absolute -top-7 left-1/2 flex h-14 w-14 -translate-x-1/2 items-center justify-center rounded-full bg-[#f84525] text-2xl text-white shadow-lg">🎉</div>{profile?.documents?.photo?.url ? <img src={profile.documents.photo.url} alt={profile.name || "Employee"} className="mx-auto mb-4 mt-2 h-28 w-28 rounded-full border-4 border-white object-cover shadow-[0_8px_22px_#b35e8050]" /> : <div className="mx-auto mb-4 mt-2 flex h-28 w-28 items-center justify-center rounded-full border-4 border-white bg-gradient-to-br from-[#ffe3ed] to-[#f9b3ce] text-3xl font-bold text-[#bd496e] shadow-lg">{String(profile?.name || "You").split(" ").map((part) => part[0]).join("").slice(0, 2)}</div>}<FiGift className="mx-auto mb-2 h-8 w-8 text-[#f84525]" /><p className="text-sm font-semibold uppercase tracking-[0.25em] text-[#e4547d]">Today is your day</p><h2 className="mt-2 text-3xl font-extrabold text-[#25233b]">Happy Birthday!</h2><p className="mt-2 text-[#716d80]">Wishing you a wonderful year ahead.</p><div className="mx-auto mt-6 h-2 w-full overflow-hidden rounded-full bg-[#ffe3eb]"><div className="h-full w-full animate-pulse rounded-full bg-gradient-to-r from-[#f84525] via-[#ffb347] to-[#f84525]" /></div></div></div>}
-    <div className="min-h-full flex flex-col gap-5 overflow-x-hidden overflow-y-auto pb-5">
+    <div className="min-h-full flex flex-col gap-3 overflow-x-hidden overflow-y-auto pb-5">
       {missingDocuments.length > 0 && (
-        <div className="flex-shrink-0 flex items-start gap-3 bg-gradient-to-r from-[#fff5f3] to-white dark:from-[#2a1712] dark:to-gray-900 border border-[#ffd8cf] dark:border-[#5c2c1f] rounded-2xl px-4 py-3 shadow-sm">
+        <div className="flex-shrink-0 flex flex-wrap items-center gap-3 bg-[#fff1ed] dark:bg-[#2a1712] border border-[#ffd8cf] dark:border-[#5c2c1f] rounded-2xl px-4 py-2.5 shadow-sm">
           <span className="mt-1.5 w-2.5 h-2.5 rounded-full bg-[#f84525] flex-shrink-0 ring-4 ring-[#f84525]/10" />
-          <p className="text-sm text-gray-700 dark:text-gray-300">
+          <p className="min-w-0 flex-1 text-xs text-gray-700 dark:text-gray-300">
             <span className="font-semibold text-[#f84525]">Documents pending — </span>
-            {missingDocuments.join(", ")}.
+            {missingDocuments.map((key) => documentLabels[key] || key).join(", ")}.
           </p>
+          {effectiveModuleAccess.documents?.view !== false && <button type="button" onClick={() => navigate("/employee/documents")} className="rounded-lg bg-[#d83a1e] px-3 py-1.5 text-[10px] font-semibold text-white hover:bg-[#bf321a]">Upload now</button>}
         </div>
       )}
 
       {isDashboard && (
-        <div className="flex flex-col gap-5">
+        <div className="flex flex-col gap-3">
           {/* header row */}
-          <Card className="relative flex-shrink-0 overflow-hidden border-0 bg-gradient-to-r from-[#fff4f0] via-white to-white px-6 py-5 shadow-sm dark:from-[#2a1712] dark:via-gray-900 dark:to-gray-900 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <span className="absolute inset-y-0 left-0 w-1.5 bg-gradient-to-b from-[#ff9b73] to-[#f84525]" />
-            <div className="pl-1">
-              <p className="mb-1 text-xs font-semibold uppercase tracking-[0.16em] text-[#f84525]">Employee dashboard</p>
-              <h1 className="text-2xl font-bold tracking-tight text-gray-900 dark:text-gray-100">
-                {profile?.name ? `Welcome, ${profile.name}` : "My Dashboard"}
-              </h1>
-              <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">
-                {profile?.designation || "Employee"} &middot; {profile?.department || "N/A"}
-              </p>
+          <Card className="relative flex-shrink-0 overflow-hidden border-0 bg-[#151721] px-4 py-4 text-white shadow-sm sm:px-5 sm:py-5">
+            <span className="absolute -right-4 -top-16 h-40 w-40 rounded-full bg-[#f84525]/20" /><span className="absolute -bottom-24 right-20 h-40 w-40 rounded-full bg-indigo-700/30" />
+            <div className="relative flex flex-wrap items-center justify-between gap-3">
+              <div><p className="mb-1 text-[9px] font-bold uppercase tracking-[0.18em] text-[#ff7159]">Employee dashboard</p><h1 className="text-xl font-bold tracking-tight sm:text-2xl">Welcome, {profile?.name || "Employee"}</h1><p className="mt-0.5 text-[10px] text-gray-300">{profile?.designation || "Employee"} · {profile?.department || "N/A"}</p></div>
+              <div className="flex items-center gap-2"><StatusPill runningBreak={runningBreak} dayStarted={dayStarted} dayEnded={dayEnded} /><button type="button" onClick={() => navigate("/employee/attendance")} className="rounded-lg bg-[#f84525] px-3 py-2 text-[10px] font-semibold text-white shadow-sm hover:bg-[#db3b20]">{dayStarted ? "View attendance" : "Start work ↗"}</button></div>
             </div>
-            <StatusPill runningBreak={runningBreak} dayStarted={dayStarted} dayEnded={dayEnded} />
           </Card>
 
           {/* KPI row */}
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">
             <Kpi icon={<FiClock />} label="Live Work Time" value={secondsToClock(liveAttendance.workSeconds)} />
             <Kpi icon={<FiCoffee />} label="Live Break Time" value={secondsToClock(liveAttendance.breakSeconds)} />
             <Kpi icon={<FiCalendar />} label="Present Days" value={monthlySummary.present} tone="dark" />
             <Kpi icon={<FiCalendar />} label="Half Days" value={monthlySummary.halfDay} tone="neutral" />
             <Kpi icon={<FiCalendar />} label="Earned Leave Left" value={`${earnedLeaveRemaining} days`} />
-            <Kpi icon={<FiBriefcase />} label="Pending Leave Requests" value={pendingLeaveCount} tone="neutral" />
           </div>
+          <button type="button" onClick={() => navigate("/employee/leaves")} className="flex items-center gap-2 rounded-2xl border border-gray-100 bg-white px-3 py-2 text-left shadow-sm dark:border-gray-800 dark:bg-gray-900"><span className="flex h-6 w-6 items-center justify-center rounded-lg bg-gray-100 text-gray-500 dark:bg-gray-800"><FiBriefcase size={13} /></span><span className="text-[10px] text-gray-500">Pending leave requests</span><strong className="text-xs text-gray-900 dark:text-white">{pendingLeaveCount}</strong></button>
 
-          {/* main widget row */}
-          <div className="grid grid-cols-1 items-stretch gap-4 xl:grid-cols-12">
+          {/* Work summary and profile */}
+          <section className="grid grid-cols-1 items-stretch gap-3 xl:grid-cols-5">
+            <Card className="min-w-0 p-3 xl:col-span-3">
+              <CardHeader title="Work Hours" subtitle="Hours logged per day · last 7 days" action={<button type="button" onClick={() => navigate("/employee/attendance")} className="text-[10px] font-semibold text-[#f84525]">View details ↗</button>} />
+              <div className="relative mt-3 flex h-32 items-end justify-between gap-2 border-b border-dashed border-gray-200 px-1 dark:border-gray-700">
+                <div className="pointer-events-none absolute inset-x-0 border-t border-dashed border-indigo-300" style={{ bottom: `${(8 / maxWorkHours) * 100}%` }} />
+                {workHoursWeek.map((item) => <div key={item.dateKey} className="relative z-10 flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1"><span className="text-[9px] text-gray-500">{item.hours ? `${item.hours.toFixed(1)}h` : "0h"}</span><div className={`w-full max-w-6 rounded-t-md ${item.hours >= 8 ? "bg-indigo-700" : item.hours > 0 ? "bg-indigo-300" : "bg-gray-200 dark:bg-gray-700"}`} style={{ height: `${Math.max(item.hours ? 4 : 1, (item.hours / maxWorkHours) * 78)}%` }} /><span className="text-[9px] text-gray-500">{item.label}</span></div>)}
+              </div>
+            </Card>
+            <Card className="min-w-0 p-3 xl:col-span-2">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#fff0eb] text-xs font-bold text-[#f84525]">{profile?.documents?.photo?.url ? <img src={profile.documents.photo.url} alt={profile.name || "Employee"} className="h-full w-full object-cover" /> : String(profile?.name || "E").split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase()}</div>
+                <div className="min-w-0"><p className="truncate text-xs font-bold text-gray-900 dark:text-white">{profile?.name || "Employee"}</p><p className="truncate text-[10px] text-gray-500">{profile?.designation || "Employee"}</p><p className="truncate text-[9px] text-gray-500">{profile?.department || "Department not set"}</p></div>
+              </div>
+              <div className="mt-2 space-y-1 text-[10px]">{[["Employee ID", profile?.employeeId], ["Email", profile?.email], ["Mobile", profile?.mobile], ["Joining", profile?.dateOfJoining ? new Date(profile.dateOfJoining).toLocaleDateString() : null]].map(([label, value]) => <div key={label} className="flex items-center justify-between gap-2 rounded-lg bg-gray-50 px-2.5 py-1.5 dark:bg-gray-800"><span className="text-gray-500">{label}</span><span className="max-w-[65%] truncate font-semibold text-gray-800 dark:text-gray-200">{value || "N/A"}</span></div>)}</div>
+              <p className="mt-2 border-t border-gray-100 pt-2 text-center text-[9px] font-semibold text-[#f84525] dark:border-gray-800">Conative IT Solutions Pvt. Ltd.</p>
+            </Card>
+          </section>
+
+          {/* Calendar, leave and birthdays */}
+          <section className="grid grid-cols-1 gap-3 xl:grid-cols-3">
+            <Card className="min-w-0 p-3">
+              <CardHeader title={dashboardDate.toLocaleDateString(undefined, { month: "long", year: "numeric" })} action={<button type="button" onClick={() => navigate("/employee/leave-calendar")} className="text-[10px] font-semibold text-[#f84525]">Open ↗</button>} />
+              <div className="mt-2 grid grid-cols-7 gap-y-1 text-center text-[9px] text-gray-500">{["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((day) => <span key={day}>{day}</span>)}{Array.from({ length: calendarStartOffset }, (_, index) => <span key={`blank-${index}`} />)}{Array.from({ length: calendarDaysInMonth }, (_, index) => { const day = index + 1; const today = day === dashboardDate.getDate(); const attended = attendedDays.has(day); return <span key={day} className={`mx-auto flex h-6 w-6 items-center justify-center rounded-md ${today ? "bg-[#f84525] font-bold text-white" : attended ? "border border-[#f84525] text-[#f84525]" : "text-gray-700 dark:text-gray-300"}`}>{day}</span>; })}</div>
+            </Card>
+            <Card className="min-w-0 p-3">
+              <CardHeader title="Leave Overview" subtitle="Current balance and recent requests" action={<button type="button" onClick={() => navigate("/employee/leaves")} className="rounded-lg bg-[#f84525] px-2.5 py-1 text-[10px] font-semibold text-white">Apply</button>} />
+              <div className="mt-2 grid grid-cols-3 gap-1.5">{[["Earned", leaveBalance?.earned_leave], ["Sick", leaveBalance?.sick_leave], ["Optional", leaveBalance?.optional_leave]].map(([label, balance]) => <div key={label} className="rounded-xl bg-[#fff3ef] p-2 text-center dark:bg-gray-800"><p className="text-[9px] text-gray-500">{label}</p><p className="text-sm font-bold text-[#f84525]">{balance?.remaining ?? 0}</p><p className="text-[9px] text-gray-500">left</p></div>)}</div>
+              <div className="mt-2 min-h-16">{leaves.length ? leaves.slice(0, 2).map((leave) => <div key={leave._id} className="flex justify-between gap-2 border-b border-gray-100 py-1.5 text-[10px] dark:border-gray-800"><span className="truncate">{String(leave.type || "Leave").replace(/_/g, " ")}</span><span className={`shrink-0 font-semibold capitalize ${leave.status === "approved" ? "text-green-600" : leave.status === "rejected" ? "text-red-600" : "text-amber-600"}`}>{leave.status || "pending"}</span></div>) : <div className="mt-2 flex h-14 flex-col items-center justify-center rounded-xl border border-dashed border-gray-200 text-[10px] text-gray-500 dark:border-gray-700"><FiCalendar className="mb-1" />No leave requests yet.</div>}</div>
+            </Card>
+            <Card className="min-w-0 p-3">
+              <CardHeader title="Upcoming Birthdays" subtitle="From today to the end of the month" action={<span className="rounded-full bg-[#fff3ef] px-2 py-1 text-[9px] font-semibold text-[#f84525]">{birthdayPreview.length}</span>} />
+              <div className="mt-2 space-y-1.5">{birthdayPreview.length ? birthdayPreview.slice(0, 3).map((employee) => <div key={employee._id} className="flex items-center gap-2 rounded-xl bg-[#fff8f6] px-2 py-1.5 dark:bg-gray-800"><span className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#ffe6df] text-[9px] font-bold text-[#f84525]">{employee.photoUrl ? <img src={employee.photoUrl} alt="" className="h-full w-full object-cover" /> : String(employee.name || "E").split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase()}</span><div className="min-w-0 flex-1"><p className="truncate text-[10px] font-semibold">{employee.name}</p><p className="truncate text-[9px] text-gray-500">{employee.designation || employee.department || "Employee"}</p></div><span className="shrink-0 rounded bg-white px-1.5 py-1 text-[9px] font-semibold dark:bg-gray-700">{employee.nextBirthday ? new Date(`${employee.nextBirthday}T00:00:00`).toLocaleDateString(undefined, { day: "2-digit", month: "short" }) : "—"}</span></div>) : <p className="py-8 text-center text-xs text-gray-500">No upcoming birthdays.</p>}</div>
+            </Card>
+          </section>
+
+          <Card className="min-w-0 p-3">
+            <CardHeader title="Document Checklist" subtitle={`${uploadedDocumentCount} of 6 documents uploaded`} action={<button type="button" onClick={() => navigate("/employee/documents")} className="rounded-lg bg-[#d83a1e] px-3 py-1.5 text-[10px] font-semibold text-white">Go to documents ↗</button>} />
+            <div className="mt-2 grid grid-cols-2 gap-1.5 sm:grid-cols-3 xl:grid-cols-6">{Object.entries(documentLabels).map(([key, label]) => { const uploaded = Boolean(profile?.documents?.[key]?.url); return <div key={key} className="flex items-center justify-between gap-2 rounded-xl border border-gray-100 bg-gray-50 px-2.5 py-2 text-[10px] dark:border-gray-800 dark:bg-gray-800"><span className="truncate">{label}</span><span className={`shrink-0 rounded-full px-1.5 py-0.5 text-[9px] font-semibold ${uploaded ? "bg-green-100 text-green-700" : "bg-amber-100 text-amber-700"}`}>{uploaded ? "Uploaded" : "Pending"}</span></div>; })}</div>
+          </Card>
+
+          {/* Existing full-size widgets kept hidden while the compact dashboard is active. */}
+          <div className="hidden">
             <Card className="min-w-0 xl:col-span-4">
               <CardHeader title="Upcoming Birthdays" subtitle={`From today to the end of ${new Date().toLocaleDateString(undefined, { month: "long" })}`} />
               <div className="min-h-[150px] space-y-2 p-4">
                 {birthdayPreview.length ? (
                   <>
                     {birthdayPreview.map((employee) => (
-                      <div key={employee._id} className="flex items-center gap-3 rounded-xl border border-orange-100 bg-[#fff8f6] px-3 py-2.5 dark:border-orange-950 dark:bg-orange-950/20">
+                      <div key={employee._id} className="flex items-center gap-3 rounded-2xl border border-orange-100 bg-[#fff8f6] px-3 py-2.5 dark:border-orange-950 dark:bg-orange-950/20">
                         <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-orange-100 text-sm font-bold text-[#f84525] dark:bg-orange-900/40">
                           {employee.photoUrl ? <img src={employee.photoUrl} alt={employee.name || "Employee"} className="h-full w-full object-cover" /> : String(employee.name || "E").split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase()}
                         </div>
@@ -629,7 +680,7 @@ const EmployeeDashboard = ({ section = "all" }) => {
                     ))}
                     {birthdayTotal > birthdayPreview.length && <p className="px-1 text-xs text-gray-500">Showing {birthdayPreview.length} of {birthdayTotal} birthdays this month</p>}
                   </>
-                ) : <p className="rounded-xl border border-dashed border-gray-200 px-4 py-8 text-center text-sm text-gray-500 dark:border-gray-700">No birthdays this month.</p>}
+                ) : <p className="rounded-2xl border border-dashed border-gray-200 px-4 py-8 text-center text-sm text-gray-500 dark:border-gray-700">No birthdays this month.</p>}
               </div>
             </Card>
 
@@ -638,7 +689,7 @@ const EmployeeDashboard = ({ section = "all" }) => {
               <div className="space-y-3 p-4">
                 <div className="grid grid-cols-3 gap-2">
                   {[["Earned", leaveBalance?.earned_leave], ["Sick", leaveBalance?.sick_leave], ["Optional", leaveBalance?.optional_leave]].map(([label, balance]) => (
-                    <div key={label} className="rounded-xl bg-gray-50 p-3 text-center dark:bg-gray-800">
+                    <div key={label} className="rounded-2xl bg-gray-50 p-3 text-center dark:bg-gray-800">
                       <p className="text-xs text-gray-500">{label}</p>
                       <p className="mt-1 text-lg font-bold text-gray-900 dark:text-white">{balance?.remaining ?? 0}</p>
                       <p className="text-[11px] text-gray-500">left</p>
