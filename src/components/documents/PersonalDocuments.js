@@ -18,6 +18,30 @@ export default function PersonalDocuments() {
   const fields = [['photo', 'Photo'], ...employeeDocumentFields, ['drivingLicense', 'Driving License'], ['salarySlips', 'Salary Slips'], ...(profile?.qualifications || []).filter(item => item.id).map(item => [`qualification:${item.id}:marksheet`, `${item.level} — Marksheet`]), ...(profile?.previousEmployments || []).filter(item => item.id).flatMap(item => ['offerLetter', 'experienceLetter', ...(item.isLastCompany ? ['bankStatement', 'salarySlips'] : [])].map(key => [`employment:${item.id}:${key}`, `${item.companyName} — ${key.replace(/([A-Z])/g, ' $1')}`]))];
   const isMultiple = key => key.split(':').pop() === 'salarySlips';
   const savedFile = key => { const [kind, id, field] = key.split(':'); if (!id) return profile?.documents?.[key]; return (kind === 'qualification' ? profile?.qualifications : profile?.previousEmployments)?.find(item => item.id === id)?.documents?.[field]; };
+  const viewSaved = async (file, title) => {
+    try {
+      const type = String(file.resource_type || file.format || '').toLowerCase();
+      const response = await employeeApi.previewDocument(file.url);
+      const blob = response.data;
+      const mime = response.headers['content-type'] || blob.type || '';
+      const isPdf = type === 'raw' || type.includes('pdf') || mime.includes('pdf') || new TextDecoder().decode((await blob.slice(0, 5).arrayBuffer())) === '%PDF-';
+      const url = URL.createObjectURL(blob);
+      setPreview({ title, url, previewType: isPdf ? 'pdf' : 'image', objectUrl: url });
+    } catch (error) { toast.error(error.response?.data?.message || 'Unable to view this document'); }
+  };
+  const downloadSaved = async (file, title) => {
+    try {
+      const response = await employeeApi.downloadDocument(file.url, title);
+      const blobUrl = URL.createObjectURL(response.data);
+      const link = document.createElement('a');
+      link.href = blobUrl;
+      link.download = file.name || title || 'employee-document';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+    } catch (error) { toast.error(error.response?.data?.message || 'Unable to download this document'); }
+  };
   const choose = async (key, list) => {
     const selected = Array.from(list || []);
     if (!selected.length) return;
@@ -45,13 +69,13 @@ export default function PersonalDocuments() {
         const pending = latest?.status === 'pending';
         const allowed = permission[urls.length ? 'edit' : 'add'] === true;
         return <div key={key} className="rounded-lg border bg-white p-4"><div className="mb-3 flex items-center justify-between gap-3"><h3 className="text-sm font-semibold">{label}</h3><span className={`rounded px-2 py-1 text-xs ${pending ? 'bg-amber-50 text-amber-800' : urls.length ? 'bg-green-50 text-green-700' : 'bg-gray-100 text-gray-500'}`}>{pending ? 'Pending review' : urls.length ? 'Saved in record' : 'Not uploaded'}</span></div>
-          <div className="mb-3 flex flex-wrap gap-3">{urls.map((file, i) => <span key={i} className="inline-flex gap-3"><button type="button" className="text-xs font-semibold text-[#f84525]" onClick={() => setPreview({ title: label, url: file.url })}>View saved{urls.length > 1 ? ` ${i + 1}` : ''}</button>{permission.download === true && <a href={file.url} target="_blank" rel="noreferrer" download className="text-xs font-semibold text-blue-600">Download</a>}</span>)}</div>
+          <div className="mb-3 flex flex-wrap gap-3">{urls.map((file, i) => <span key={i} className="inline-flex gap-3"><button type="button" className="text-xs font-semibold text-[#f84525]" onClick={() => viewSaved(file, label)}>View saved{urls.length > 1 ? ` ${i + 1}` : ''}</button>{permission.download === true && <button type="button" onClick={() => downloadSaved(file, label)} className="text-xs font-semibold text-blue-600">Download</button>}</span>)}</div>
           {pending ? <div className="text-sm text-gray-500"><p>Awaiting HR/Admin review. The saved file stays unchanged.</p>{(Array.isArray(latest.submittedFile) ? latest.submittedFile : [latest.submittedFile]).map((file, i) => <button key={i} type="button" className="mt-2 mr-3 text-xs font-semibold text-[#f84525]" onClick={() => setPreview({ title: `Submitted ${label}`, url: file.url })}>View submission {i + 1}</button>)}</div> : allowed ? <>{latest?.status === 'rejected' && <p className="mb-3 text-xs text-red-600">Rejected: {latest.rejectionReason}. Upload a corrected file.</p>}<FileUploadField label={urls.length ? 'Submit replacement' : 'Upload document'} accept=".pdf,.jpg,.jpeg,.png,.webp" multiple={isMultiple(key)} hint="PDF, JPG, PNG, WEBP · max 5 MB each" disabled={busy} fileName={Array.isArray(files[key]) ? files[key].map(file => file.name).join(', ') : files[key]?.name} onChange={event => choose(key, event.target.files)} /></> : <p className="text-xs text-gray-500">Your administrator has disabled {urls.length ? 'replacement' : 'upload'} access.</p>}
         </div>;
       })}</div>
       <Button text="Submit for Approval" type="submit" loading={busy} disabled={!Object.keys(files).length} />
     </form>
     <div className="rounded border bg-white p-4"><h3 className="mb-3 font-semibold">Submission History</h3>{(profile.documentUpdateRequests || []).filter(item => item.submittedFile).slice().reverse().map(item => <div key={item._id} className="flex flex-wrap justify-between gap-2 border-t py-3 text-sm"><span>{item.documentKey.replace(/([A-Z])/g, ' $1')}</span><span>{item.status === 'completed' ? 'Approved & saved' : item.status}</span><span className="text-gray-500">{new Date(item.requestedAt).toLocaleString()}{item.rejectionReason ? ` · ${item.rejectionReason}` : ''}</span></div>)}</div>
-    {preview && <FilePreviewModal {...preview} onClose={() => setPreview(null)} />}
+    {preview && <FilePreviewModal {...preview} onClose={() => { if (preview.objectUrl) URL.revokeObjectURL(preview.objectUrl); setPreview(null); }} />}
   </section>;
 }

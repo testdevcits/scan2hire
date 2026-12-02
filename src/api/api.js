@@ -150,6 +150,8 @@ export const hrApi = {
 
 export const employeeApi = {
   getProfile: () => API.get("/employees/me"),
+  previewDocument: (url) => API.get("/employees/me/documents/preview", { params: { url }, responseType: "blob" }),
+  downloadDocument: (url, name) => API.get("/employees/me/documents/download", { params: { url, name }, responseType: "blob" }),
   getMyAccess: () => API.get("/employees/me/access"),
   updateProfileImage: (payload) => API.patch("/employees/me/profile-image", payload),
   getMyAccountCredentials: () => API.get("/employees/me/account-credentials"),
