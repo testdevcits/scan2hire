@@ -42,6 +42,7 @@ import SystemAllotments from "./pages/SystemAllotments";
 import EmployeeSettings from "./pages/employee/EmployeeSettings";
 import EmployeeSavedCredentials from "./pages/employee/EmployeeSavedCredentials";
 import EmployeeDocuments from "./pages/employee/EmployeeDocuments";
+import HRMyDocuments from "./pages/hr/HRMyDocuments";
 import EmployeeLeaveCalendar from "./pages/employee/EmployeeLeaveCalendar";
 import Notifications from "./pages/Notifications";
 import McpDataAssistant from "./pages/McpDataAssistant";
@@ -113,7 +114,7 @@ function App() {
           <Route path="dashboard" element={<HRDashboard />} />
           <Route path="employees" element={<ManageEmployees />} />
           <Route path="employee-documents" element={<ProtectedRoute allowedRoles={["hr", "superadmin"]}><DocumentSigningList managed /></ProtectedRoute>} />
-          <Route path="my-documents" element={<DocumentSigningList />} />
+          <Route path="my-documents" element={<HRMyDocuments />} />
           <Route path="employees/list" element={<ManageEmployees />} />
           <Route path="employees/new" element={<EmployeeCreate />} />
           <Route path="employees/:employeeId/edit" element={<EmployeeCreate />} />

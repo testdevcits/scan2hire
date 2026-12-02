@@ -60,6 +60,8 @@ export const candidateApi = {
 };
 
 export const hrApi = {
+  getMyDocumentsProfile: () => API.get("/users/me"),
+  getMyDocumentFile: (url, { download = false, name = "" } = {}) => API.get("/hr/my-documents/file", { params: { url, download: download ? "true" : "false", name }, responseType: "blob" }),
   getAppraisalReminders: () => API.get("/hr/appraisal-reminders"),
   addSalaryIncrement: (employeeId, payload) => API.post(`/hr/employees/${employeeId}/salary-increments`, payload),
   updateSalaryIncrement: (employeeId, incrementId, payload) => API.patch(`/hr/employees/${employeeId}/salary-increments/${incrementId}`, payload),
