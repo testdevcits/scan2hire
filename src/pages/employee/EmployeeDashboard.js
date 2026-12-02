@@ -234,7 +234,7 @@ const EmployeeDashboard = ({ section = "all" }) => {
   const [birthdaySplash, setBirthdaySplash] = useState(false);
   const [birthdayTheme, setBirthdayTheme] = useState(0);
   const isBirthday = useMemo(() => { const birthday = profile?.celebrateDob || profile?.dob; if (!birthday) return false; const dob = new Date(birthday); const now = new Date(); return dob.getMonth() === now.getMonth() && dob.getDate() === now.getDate(); }, [profile?.celebrateDob, profile?.dob]);
-  useEffect(() => { if (!isBirthday) return undefined; setBirthdayTheme(Math.floor(Math.random() * 5)); setBirthdaySplash(true); const timer = setTimeout(() => setBirthdaySplash(false), 5000); return () => clearTimeout(timer); }, [isBirthday]);
+  useEffect(() => { if (!isBirthday) return undefined; setBirthdayTheme(Math.floor(Math.random() * 2)); setBirthdaySplash(true); const timer = setTimeout(() => setBirthdaySplash(false), 5000); return () => clearTimeout(timer); }, [isBirthday]);
   const isTeamLead = useMemo(() => isTeamLeadUser(profile), [profile]);
 
   const todayAttendance = useMemo(

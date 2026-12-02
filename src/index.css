@@ -123,6 +123,21 @@ canvas.signature-pad {
 
 @keyframes balloon-rise-drift{0%{transform:translate3d(0,0,0) rotate(8deg);opacity:0}5%{opacity:1}50%{transform:translate3d(var(--balloon-drift),-58vh,0) rotate(-9deg)}100%{transform:translate3d(calc(var(--balloon-drift)*-.65),-120vh,0) rotate(12deg);opacity:0}}@keyframes balloon-string{from{transform:translateX(-50%) rotate(-11deg)}to{transform:translateX(-50%) rotate(11deg)}}
 
+/* Alternate birthday theme: night sky, stars and a city silhouette. */
+.birthday-theme-1 .birthday-stage { background: #0c0f2d; }
+.birthday-theme-1 .birthday-stage::after { content: ""; position: absolute; z-index: 3; inset: auto 0 0; height: 76px; background: repeating-linear-gradient(90deg, #171a3c 0 22px, transparent 22px 27px, #171a3c 27px 45px, transparent 45px 52px); mask-image: linear-gradient(to top, #000 0 68%, transparent 100%); }
+.birthday-theme-1 .birthday-confetti i { width: 2px; height: 2px; border-radius: 50%; background: #fff9d8; opacity: .6; animation: birthday-star-twinkle 1.7s ease-in-out infinite alternate; }
+.birthday-theme-1 .birthday-confetti i:nth-child(3n) { width: 3px; height: 3px; background: #c9d7ff; }
+.birthday-theme-1 .birthday-card { color: white; }
+.birthday-theme-1 .birthday-eyebrow { border-color: #292d5c; background: #1b2045; color: #ffd44f; }
+.birthday-theme-1 .birthday-title { color: #fff; }
+.birthday-theme-1 .birthday-name span { color: #fff !important; }
+.birthday-theme-1 .birthday-name span:last-child { color: #ffc444 !important; }
+.birthday-theme-1 .birthday-card > p:not(.birthday-eyebrow) { color: #b9bfdc; }
+.birthday-theme-1 .birthday-card button { border-color: #535981; background: #1b2045; color: #fff; }
+.birthday-theme-1 .birthday-card button:hover { background: #ffc444; color: #171a3c; }
+@keyframes birthday-star-twinkle { from { opacity: .15; transform: scale(.7); } to { opacity: .9; transform: scale(1.4); } }
+
 /* Preserve the rounded card layout within Admin Settings. */
 .admin-settings-page,
 .admin-settings-page .rounded-2xl { border-radius: 18px !important; }
