@@ -3,9 +3,10 @@ import { getDocument, GlobalWorkerOptions } from 'pdfjs-dist';
 import CommonLoader from '../common/CommonLoader';
 GlobalWorkerOptions.workerSrc = `${process.env.PUBLIC_URL || ''}/pdf.worker.min.mjs`;
 
-export default function PdfPageCanvas({ bytes, page = 1, onRendered }) {
-  const canvas = useRef(null), wrapper = useRef(null), rendered = useRef(onRendered);
+export default function PdfPageCanvas({ bytes, page = 1, onRendered, onLoaded }) {
+  const canvas = useRef(null), wrapper = useRef(null), rendered = useRef(onRendered), loaded = useRef(onLoaded);
   rendered.current = onRendered;
+  loaded.current = onLoaded;
   const [width, setWidth] = useState(600), [error, setError] = useState(''), [loading, setLoading] = useState(true);
   useEffect(() => {
     const observer = new ResizeObserver(entries => setWidth(Math.max(1, entries[0].contentRect.width)));
@@ -18,6 +19,8 @@ export default function PdfPageCanvas({ bytes, page = 1, onRendered }) {
     const task = getDocument({ data: new Uint8Array(bytes.slice(0)), isEvalSupported: false });
     (async () => {
       const pdf = await task.promise;
+      if (disposed) return;
+      loaded.current?.(pdf.numPages);
       const pdfPage = await pdf.getPage(page);
       if (disposed) return;
       const natural = pdfPage.getViewport({ scale: 1 });

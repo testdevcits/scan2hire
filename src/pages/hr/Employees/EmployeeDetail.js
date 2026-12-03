@@ -9,7 +9,7 @@ import { useEmployee } from "../../../contexts/Hr/EmployeeContext";
 import "./EmployeeDetail.css";
 import EmployeeBackgroundDetails, { EmployeeChecklistDetails } from "../../../components/common/EmployeeBackgroundDetails";
 import EmployeeDocumentHistory from "../../../components/documents/EmployeeDocumentHistory";
-import PdfPageCanvas from "../../../components/documents/PdfPageCanvas";
+import PdfDocumentViewer from "../../../components/documents/PdfDocumentViewer";
 import { FiPlus } from "react-icons/fi";
 import { employeeCreateDocumentFields } from "../../../utils/employeeDocumentFields";
 import { bondPeriodLabel } from "../../../utils/bondDates";
@@ -1242,7 +1242,7 @@ const EmployeeDetail = () => {
 </section>}
 
       {documentPreview && <CommonModal title={documentPreview.label} onClose={() => setDocumentPreview(null)} className="max-w-4xl">
-        {documentPreview.isPdf ? <div className="max-h-[70vh] overflow-auto rounded-sm border bg-gray-100 p-2"><PdfPageCanvas bytes={documentPreview.bytes} /></div> : <img src={documentPreview.url} alt={documentPreview.label} className="max-h-[70vh] w-full object-contain" />}
+        {documentPreview.isPdf ? <div className="max-h-[70vh] overflow-auto rounded-sm border bg-gray-100 p-2"><PdfDocumentViewer bytes={documentPreview.bytes} /></div> : <img src={documentPreview.url} alt={documentPreview.label} className="max-h-[70vh] w-full object-contain" />}
       </CommonModal>}
 
       {canEditEmployee && activeTab === "edit" && (

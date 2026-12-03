@@ -13,10 +13,11 @@ test("fresher has no previous-company fields", () => {
   expect(screen.queryByText("Previous Companies")).toBeNull();
 });
 
-test("last company gets extra upload fields and older company only two", () => {
+test("last company gets extra upload fields and optional relieving letters for all companies", () => {
   render(<EmploymentHistory documents form={{ experienceType: "Experienced", previousEmployments: companies }} onFiles={jest.fn()} />);
   expect(screen.getAllByText("Offer Letter *")).toHaveLength(2);
   expect(screen.getAllByText("Experience Letter *")).toHaveLength(2);
+  expect(screen.getAllByText("Relieving Letter")).toHaveLength(2);
   expect(screen.getAllByText("Bank Statement (Last 3 Months)")).toHaveLength(1);
   expect(screen.getAllByText("Salary Slips (Last 3 Months)")).toHaveLength(1);
 });

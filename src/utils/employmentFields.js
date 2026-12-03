@@ -1,4 +1,4 @@
-export const employmentDocumentFields = [["offerLetter", "Offer Letter"], ["experienceLetter", "Experience Letter"]];
+export const employmentDocumentFields = [["offerLetter", "Offer Letter"], ["experienceLetter", "Experience Letter"], ["relievingLetter", "Relieving Letter"]];
 export const lastCompanyDocumentFields = [...employmentDocumentFields, ["bankStatement", "Bank Statement (Last 3 Months)"], ["salarySlips", "Salary Slips (Last 3 Months)"]];
 export const newEmployment = (isLastCompany = false) => ({ id: crypto.randomUUID(), companyName: "", designation: "", joiningDate: "", leavingDate: "", isLastCompany, documents: {} });
 export const experienceError = (form, documents = true) => {
@@ -15,7 +15,7 @@ export const experienceError = (form, documents = true) => {
     const requiredFields = form.experienceType === "Intern" ? [["experienceLetter", "Experience Letter"]] : company.isLastCompany ? lastCompanyDocumentFields : employmentDocumentFields;
     if (documents) for (const [key, label] of requiredFields) {
       const file = company.documents?.[key];
-      if ((key === "bankStatement" && !file) || (key === "salarySlips" && !file?.length)) continue;
+      if ((key === "relievingLetter" && !file) || (key === "bankStatement" && !file) || (key === "salarySlips" && !file?.length)) continue;
       if (key === "salarySlips" ? !file?.length : !file?.dataUri && !file?.url) return `${company.companyName}: upload ${label}.`;
       if (key === "salarySlips" && file.length !== 1 && file.some((item) => item.dataUri)) return `${company.companyName}: upload the last 3 months salary slips as one combined PDF.`;
     if (key === "salarySlips" || key === "bankStatement") {
