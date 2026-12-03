@@ -189,3 +189,42 @@ test('refresh restores unsaved Personal Email, Experience and step only for the 
   await waitFor(() => expect(field('personalEmail')).not.toBeNull());
   expect(field('personalEmail').value).toBe('');
 });
+
+
+test('saved document removal can be undone and is sent only when Update Employee is clicked', async () => {
+  const address = { street: '1 Main Street', city: 'Indore', state: 'Madhya Pradesh', country: 'India', pincode: '452001' };
+  mockHrApi.getEmployee.mockResolvedValue({ data: { data: { ...savedEmployee(), permanentAddress: address, alternateAddress: address } } });
+  mockHrApi.updateEmployee.mockResolvedValue({ data: {} });
+  mockHrApi.updateEmployeeDocuments.mockResolvedValue({ data: {} });
+  showForm();
+  const remove = await screen.findByRole('button', { name: 'Remove Aadhaar Card' });
+  fireEvent.click(remove);
+  expect(screen.queryByRole('button', { name: 'Remove Aadhaar Card' })).toBeNull();
+  expect(mockHrApi.updateEmployeeDocuments).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+  expect(screen.getByRole('button', { name: 'Remove Aadhaar Card' })).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Remove Aadhaar Card' }));
+  step('Review');
+  fireEvent.click(screen.getByRole('button', { name: 'Update Employee' }));
+  await waitFor(() => expect(mockHrApi.updateEmployeeDocuments).toHaveBeenCalledWith('employee-1', { removeDocuments: ['aadhaarCard'] }));
+  expect(mockHrApi.updateEmployee.mock.calls[0][1].removedDocuments).toBeUndefined();
+});
+
+test('a pending replacement cannot bring back a removed document', async () => {
+  const readers = [];
+  const readerMock = jest.spyOn(window, 'FileReader').mockImplementation(() => {
+    const reader = { readAsDataURL: jest.fn(), result: 'data:application/pdf;base64,YQ==' };
+    readers.push(reader);
+    return reader;
+  });
+  try {
+    showForm();
+    await screen.findByRole('button', { name: 'Remove PAN Card' });
+    fireEvent.change(document.querySelector('input[name="panCard"]'), { target: { files: [new File(['replacement'], 'replacement.pdf', { type: 'application/pdf' })] } });
+    await waitFor(() => expect(readers).toHaveLength(1));
+    fireEvent.click(screen.getByRole('button', { name: 'Remove PAN Card' }));
+    await act(async () => { readers[0].onload(); });
+    expect(screen.queryByRole('button', { name: 'Remove PAN Card' })).toBeNull();
+    expect(screen.queryByText('replacement.pdf')).toBeNull();
+  } finally { readerMock.mockRestore(); }
+});

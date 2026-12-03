@@ -1,24 +1,24 @@
-import { TextEncoder } from "util";
-import { employeeUploadErrors, employeeUpdateRequests, REQUEST_BUDGET } from "./employeeUploadSize";
-global.TextEncoder = TextEncoder;
-test("small uploads pass; large combined requests identify the largest company field", () => {
-  expect(employeeUploadErrors({ documents: {} })).toEqual({});
-  const payload = { previousEmployments: [{ id: "last", documents: { salarySlips: [{ name: "salary.pdf", dataUri: "x".repeat(REQUEST_BUDGET) }] } }] };
-  expect(employeeUploadErrors(payload)["last-salarySlips"]).toMatch(/salary.pdf/);
+import { employeeUploadErrors, employeeUpdateRequests } from './employeeUploadSize';
+const file = (name, bytes) => ({ name, dataUri: `data:application/pdf;base64,${'A'.repeat(Math.ceil(bytes / 3) * 4)}` });
+test('combined documents above 4 MB pass when every file is within 5 MB', () => {
+  const payload = { documents: { addressProof: file('address.pdf', 2 * 1024 * 1024), panCard: file('pan.pdf', 2 * 1024 * 1024) }, qualifications: [{ documents: { marksheet: file('marksheet.pdf', 2 * 1024 * 1024) } }] };
+  expect(employeeUploadErrors(payload)).toEqual({});
+  expect(employeeUpdateRequests(payload).errors).toEqual({});
+});
+test('only files above 5 MB are marked, including qualification and company documents', () => {
+  const large = file('large.pdf', 5 * 1024 * 1024 + 3);
+  expect(Object.keys(employeeUploadErrors({ qualifications: [{ documents: { marksheet: large } }], previousEmployments: [{ id: 'last', documents: { salarySlips: [large] } }] }))).toEqual(['qualification-marksheet-0', 'last-salarySlips']);
+});
+test('general documents are sent separately from profile updates', () => {
+  const result = employeeUpdateRequests({ firstName: 'Employee', documents: { addressProof: file('address.pdf', 2 * 1024 * 1024), panCard: file('pan.pdf', 2 * 1024 * 1024) } });
+  expect(result.profilePayload).toEqual({ firstName: 'Employee' });
+  expect(result.documentPayloads.map(body => Object.keys(body))).toEqual([['addressProof'], ['panCard']]);
 });
 
 
-test("a 2 MB address proof and other 2 MB files are validated as separate update requests", () => {
-  const file = name => ({ name, dataUri: `data:application/pdf;base64,${'A'.repeat(Math.ceil(2 * 1024 * 1024 / 3) * 4)}` });
-  const payload = { firstName: "Employee", documents: { addressProof: file("address.pdf"), panCard: file("pan.pdf") } };
-  expect(Object.keys(employeeUploadErrors(payload)).length).toBeGreaterThan(0);
-  const { errors, profilePayload, documentPayloads } = employeeUpdateRequests(payload);
-  expect(errors).toEqual({});
-  expect(profilePayload).toEqual({ firstName: "Employee" });
-  expect(documentPayloads.map(body => Object.keys(body))).toEqual([["addressProof"], ["panCard"]]);
-});
-
-test("oversized individual update requests are still caught before saving", () => {
-  const result = employeeUpdateRequests({ documents: { addressProof: { name: "large.pdf", dataUri: 'A'.repeat(REQUEST_BUDGET) } } });
-  expect(result.errors.addressProof).toMatch(/large.pdf/);
+test('exactly 5 MB is accepted and one byte over is rejected', () => {
+  const atLimit = { name: 'limit.pdf', dataUri: `data:application/pdf;base64,${Buffer.alloc(5 * 1024 * 1024).toString('base64')}` };
+  const overLimit = { name: 'over.pdf', dataUri: `data:application/pdf;base64,${Buffer.alloc(5 * 1024 * 1024 + 1).toString('base64')}` };
+  expect(employeeUploadErrors({ documents: { addressProof: atLimit } })).toEqual({});
+  expect(employeeUploadErrors({ documents: { addressProof: overLimit } }).addressProof).toMatch(/5 MB per-file/);
 });

@@ -1,4 +1,5 @@
 import API from "./axios";
+import { sendEmployeeRequest } from "./employeeUploadTransport";
 
 export const authApi = {
   login: (payload) => API.post("/users/login", payload),
@@ -83,11 +84,11 @@ export const hrApi = {
   getEmployee: (employeeId) => API.get(`/hr/employees/${employeeId}`),
   downloadEmployeeDocument: (employeeId, url, name) => API.get(`/hr/employees/${employeeId}/documents/download`, { params: { url, name }, responseType: "blob" }),
   previewEmployeeDocument: (url) => API.get("/hr/document-preview", { params: { url }, responseType: "blob" }),
-  createEmployee: (payload) => API.post("/hr/employees", payload),
-  updateEmployee: (employeeId, payload) => API.put(`/hr/employees/${employeeId}`, payload),
+  createEmployee: (payload) => sendEmployeeRequest("post", "/hr/employees", payload),
+  updateEmployee: (employeeId, payload) => sendEmployeeRequest("put", `/hr/employees/${employeeId}`, payload),
   resetEmployeePassword: (employeeId, newPassword) => API.patch(`/hr/employees/${employeeId}/password`, { newPassword }),
   getEmployeeLoginPassword: (employeeId) => API.get(`/hr/employees/${employeeId}/login-password`),
-  updateEmployeeDocuments: (employeeId, payload) => API.patch(`/hr/employees/${employeeId}/documents`, payload),
+  updateEmployeeDocuments: (employeeId, payload) => sendEmployeeRequest("patch", `/hr/employees/${employeeId}/documents`, payload),
   getEmployeeDocumentVersions: (employeeId) => API.get(`/hr/employees/${employeeId}/document-versions`),
   restoreEmployeeDocumentVersion: (employeeId, versionId) => API.post(`/hr/employees/${employeeId}/document-versions/${versionId}/restore`),
   approveDocumentUpdateRequest: (employeeId, payload) =>
