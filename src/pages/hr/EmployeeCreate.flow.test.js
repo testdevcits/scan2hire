@@ -155,4 +155,37 @@ test('saving a 2 MB address proof alongside a 2 MB PAN sends separate upload req
   expect(mockHrApi.updateEmployee.mock.calls[0][1].documents).toBeUndefined();
   expect(mockHrApi.updateEmployeeDocuments.mock.calls.map(call => Object.keys(call[1]))).toEqual([['panCard'], ['addressProof']]);
   expect(mockNavigate).toHaveBeenCalled();
+  expect(employeeDraft).toHaveBeenCalledWith('delete', 'admin:edit:employee-1');
+});
+
+test('refresh restores unsaved Personal Email, Experience and step only for the same employee', async () => {
+  const drafts = new Map();
+  employeeDraft.mockImplementation(async (action, key, value) => {
+    if (action === 'put') drafts.set(key, JSON.parse(JSON.stringify(value)));
+    if (action === 'delete') drafts.delete(key);
+    return drafts.get(key);
+  });
+  let view = showForm();
+  await waitFor(() => expect(field('personalEmail')).not.toBeNull());
+  fireEvent.change(field('personalEmail'), { target: { value: 'unsaved@example.com' } });
+  step('Employment');
+  fireEvent.click(screen.getByRole('button', { name: 'Experience' }));
+  fireEvent.click(screen.getByRole('option', { name: 'Experienced' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Total Experience (Years)' }));
+  fireEvent.click(screen.getByRole('option', { name: '2' }));
+  await waitFor(() => expect(drafts.get('admin:edit:employee-1')?.form.totalExperienceYears).toBe('2'));
+  expect(drafts.get('admin:edit:employee-1').form.email).toBeUndefined();
+  expect(drafts.get('admin:edit:employee-1').form.password).toBeUndefined();
+  view.unmount();
+  view = showForm();
+  await screen.findByRole('button', { name: 'Experience' });
+  expect(screen.getByRole('button', { name: 'Experience' }).textContent).toBe('Experienced');
+  expect(screen.getByRole('button', { name: 'Total Experience (Years)' }).textContent).toBe('2');
+  step('Basic details');
+  expect(field('personalEmail').value).toBe('unsaved@example.com');
+  view.unmount();
+  mockEmployeeId = 'employee-2';
+  showForm();
+  await waitFor(() => expect(field('personalEmail')).not.toBeNull());
+  expect(field('personalEmail').value).toBe('');
 });

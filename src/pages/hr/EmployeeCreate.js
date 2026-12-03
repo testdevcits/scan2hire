@@ -187,7 +187,10 @@ const EmployeeCreate = () => {
   const toast = useToast();
   const navigate = useNavigate();
   const [editLoading, setEditLoading] = useState(false);
-  const draftKey = user?._id || user?.id || user?.email;
+  const [editLoadError, setEditLoadError] = useState(false);
+  const draftOwner = user?._id || user?.id || user?.email;
+  const draftKey = draftOwner ? (isEditMode ? `${draftOwner}:edit:${employeeId}` : draftOwner) : null;
+  const editDraftBase = useRef(null);
   const [loadedDraftKey, setLoadedDraftKey] = useState(null);
   const [draftStatus, setDraftStatus] = useState("Loading draft…");
   const draftFinished = useRef(false);
@@ -218,8 +221,11 @@ const EmployeeCreate = () => {
   }, [draftKey, user?.role, isEditMode]);
 
   useEffect(() => {
-    if (isEditMode || !draftReady || draftFinished.current) return;
-    const { password, ...draftForm } = form;
+    if (!draftReady || draftFinished.current) return;
+    const { password, ...draftValues } = form;
+    const draftForm = isEditMode
+      ? Object.fromEntries(Object.entries(draftValues).filter(([key, value]) => JSON.stringify(value) !== JSON.stringify(editDraftBase.current?.[key])))
+      : draftValues;
     let active = true;
     employeeDraft("put", draftKey, { form: draftForm, step, updatedAt: Date.now() }).catch(() => {
       if (active) setDraftStatus("Draft could not be saved in this browser. Keep this page open to avoid losing changes.");
@@ -229,10 +235,13 @@ const EmployeeCreate = () => {
   const employeesPath = user?.role === "superadmin" ? "/admin/employees" : "/hr/employees";
 
   useEffect(() => {
-    if (!isEditMode || !employeeId) return;
+    if (!isEditMode || !employeeId || !draftKey) return;
     let active = true;
     setEditLoading(true);
-    shareEmployeeEditRequest(`employee:${employeeId}`, () => hrApi.getEmployee(employeeId)).then((response) => {
+    setEditLoadError(false);
+    setLoadedDraftKey(null);
+    draftFinished.current = false;
+    shareEmployeeEditRequest(`employee:${employeeId}`, () => hrApi.getEmployee(employeeId)).then(async (response) => {
       if (!active) return;
       const data = response.data?.data || {};
       const scheduledReviews = (data.salaryReviewHistory || [])
@@ -249,7 +258,7 @@ const EmployeeCreate = () => {
       const storedNameParts = String(data.name || "").trim().split(/\s+/).filter(Boolean);
       setExistingDocuments(data.documents || {});
       originalSalaryReviews.current = scheduledReviews.map((review) => ({ ...review }));
-      setForm((current) => ({ ...current, ...data, password: "", photo: null, documents: {},
+      const loadedForm = { ...initialForm, ...data, password: "", photo: null, documents: {},
         firstName: data.firstName || storedNameParts[0] || "",
         middleName: data.middleName || "",
         lastName: data.lastName || storedNameParts.slice(1).join(" "),
@@ -266,12 +275,24 @@ const EmployeeCreate = () => {
         qualifications: (data.qualifications || []).map((item) => ({ ...item, id: item.id || crypto.randomUUID(), documents: item.documents || {} })),
         previousEmployments: (data.previousEmployments || []).map((item, index, items) => ({ ...item, joiningDate: dateInputValue(item.joiningDate), leavingDate: dateInputValue(item.leavingDate), id: item.id || crypto.randomUUID(), documents: item.documents || {}, isLastCompany: items.some((entry) => entry.isLastCompany) ? Boolean(item.isLastCompany) : index === items.length - 1 })),
         bondDocumentCheque: Boolean(data.chequeNumber || data.chequeAccountNumber || data.chequeAmount || data.chequeDate),
-        permanentAddress: data.permanentAddress || current.permanentAddress,
-        alternateAddress: data.alternateAddress || current.alternateAddress,
-      }));
-    }).catch(() => toast.error("Unable to load employee for editing")).finally(() => { if (active) setEditLoading(false); });
+        permanentAddress: data.permanentAddress || initialForm.permanentAddress,
+        alternateAddress: data.alternateAddress || initialForm.alternateAddress,
+      };
+      editDraftBase.current = loadedForm;
+      let draft;
+      try {
+        draft = await employeeDraft("get", draftKey);
+        if (active) setDraftStatus(draft ? "Unsaved changes restored. Update Employee to save them." : "Unsaved changes save automatically in this browser. Update Employee to save them.");
+      } catch {
+        if (active) setDraftStatus("Browser draft storage is unavailable. Update Employee before refreshing.");
+      }
+      if (!active) return;
+      setForm({ ...loadedForm, ...draft?.form, password: "" });
+      setStep(Number.isInteger(draft?.step) ? Math.min(7, Math.max(1, draft.step)) : 1);
+      setLoadedDraftKey(draftKey);
+    }).catch(() => { if (active) { setEditLoadError(true); toast.error("Unable to load employee for editing"); } }).finally(() => { if (active) setEditLoading(false); });
     return () => { active = false; };
-  }, [employeeId, isEditMode, toast]);
+  }, [employeeId, isEditMode, draftKey, toast]);
   const departmentOptions = useMemo(() => [...new Set(
     departments.map((department) => String(department.name || "").trim()).filter(Boolean)
   )].sort(), [departments]);
@@ -684,7 +705,9 @@ const EmployeeCreate = () => {
     return <Navigate to={employeesPath} replace />;
   }
 
-  if ((!isEditMode && !draftReady && draftKey) || editLoading) return <CommonLoader text="Loading employee details…" />;
+  if (isEditMode && editLoadError) return <div role="alert" className="p-4">Unable to load employee for editing. Refresh to retry.</div>;
+
+  if ((!draftReady && draftKey) || editLoading) return <CommonLoader text="Loading employee details…" />;
 
   return (
     <div className="mx-auto w-full max-w-7xl space-y-4 p-2 sm:p-4">
@@ -696,7 +719,7 @@ const EmployeeCreate = () => {
         <Button variant="secondary" text="Back to Employees" onClick={() => navigate(employeesPath)} />
       </div>
 
-      {!isEditMode && <p role="status" className="text-xs text-gray-500 dark:text-gray-400">{draftKey ? draftStatus : "Draft saving requires a signed-in account."} Temporary passwords are not stored.</p>}
+      <p role="status" className="text-xs text-gray-500 dark:text-gray-400">{draftKey ? draftStatus : "Draft saving requires a signed-in account."} {!isEditMode && "Temporary passwords are not stored."}</p>
       <div className="flex gap-1 overflow-x-auto rounded-xl border border-gray-100 bg-white p-2 dark:border-gray-800 dark:bg-gray-900">
         {["Basic details", "Employment", "Bank details", "Addresses", "Documents", "Checklists", "Review"].map((label, index) => (
           <button type="button" key={label} onClick={() => setStep(index + 1)} className={`min-w-[125px] flex-1 rounded-lg border px-3 py-3 text-xs font-semibold transition ${step === index + 1 ? "border-[#f84525] bg-[#fff1ed] text-[#f84525]" : "border-gray-200 bg-white text-gray-600 hover:bg-[#fff1ed] dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300"}`}>
