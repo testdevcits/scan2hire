@@ -1,7 +1,7 @@
 import Checkbox from "../../components/common/Checkbox";
 /* eslint-disable */
 import { useApi } from "../../contexts/ApiContext";
-import { employeeUploadErrors } from "../../utils/employeeUploadSize";
+import { employeeUploadErrors, employeeUpdateRequests } from "../../utils/employeeUploadSize";
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Navigate, useNavigate, useParams } from "react-router-dom";
 import { FiDownload, FiEye, FiPlus, FiX } from "react-icons/fi";
@@ -103,6 +103,8 @@ const EmployeeCreate = () => {
   const [emailVerified, setEmailVerified] = useState("");
   const [existingDocuments, setExistingDocuments] = useState({});
   const [documentPreview, setDocumentPreview] = useState(null);
+  const previewRequest = useRef(0);
+  useEffect(() => () => { previewRequest.current += 1; }, [employeeId]);
   const [step, setStep] = useState(1);
   const { user } = useContext(AuthContext);
   const [hrModuleAccess, setHrModuleAccess] = useState(user?.moduleAccess || null);
@@ -144,10 +146,14 @@ const EmployeeCreate = () => {
     }
   };
   const closeDocumentPreview = () => {
+    previewRequest.current += 1;
     setDocumentPreview(null);
   };
   const previewEmployeeDocument = async (url, label, type = "") => {
     if (!url || !canViewEmployeeDocuments) return;
+    const requestId = ++previewRequest.current;
+    setDocumentPreview(null);
+    const showPreview = (preview) => { if (requestId === previewRequest.current) setDocumentPreview({ ...preview, requestId }); };
     const documentUrl = String(url);
     const normalizedType = String(type).toLowerCase();
     const isDataUri = documentUrl.startsWith("data:");
@@ -156,11 +162,11 @@ const EmployeeCreate = () => {
     try {
       if (isDataUri && isPdf) {
         const blob = await (await fetch(documentUrl)).blob();
-        setDocumentPreview({ title: label || "Employee document", bytes: await blob.arrayBuffer(), previewType: "pdf" });
+        showPreview({ title: label || "Employee document", bytes: await blob.arrayBuffer(), previewType: "pdf" });
         return;
       }
       if (isDataUri && isImage) {
-        setDocumentPreview({ title: label || "Employee document", url: documentUrl, previewType: "image" });
+        showPreview({ title: label || "Employee document", url: documentUrl, previewType: "image" });
         return;
       }
       if (!isImage) {
@@ -169,12 +175,12 @@ const EmployeeCreate = () => {
         const signature = new TextDecoder().decode(bytes.slice(0, 5));
         isPdf = isPdf || signature === "%PDF-" || String(response.headers?.["content-type"] || response.data?.type || "").toLowerCase().includes("pdf");
         if (!isPdf) throw new Error("This file format cannot be previewed here.");
-        setDocumentPreview({ title: label || "Employee document", bytes, previewType: "pdf" });
+        showPreview({ title: label || "Employee document", bytes, previewType: "pdf" });
         return;
       }
-      setDocumentPreview({ title: label || "Employee document", url: documentUrl, previewType: "image" });
+      showPreview({ title: label || "Employee document", url: documentUrl, previewType: "image" });
     } catch (error) {
-      toast.error(error.response?.data?.message || "Unable to view document");
+      if (requestId === previewRequest.current) toast.error(error.response?.data?.message || "Unable to view document");
     }
   };
   const { createEmployee, invalidateEmployeesCache } = useEmployee();
@@ -635,7 +641,8 @@ const EmployeeCreate = () => {
         chequeBankName: form.bankName,
         name: `${form.firstName.trim()} ${form.middleName.trim()} ${form.lastName.trim()}`.replace(/\s+/g, " ").trim(),
       };
-      const sizeErrors = employeeUploadErrors(payload);
+      const updateRequests = isEditMode ? employeeUpdateRequests(payload) : null;
+      const sizeErrors = updateRequests ? updateRequests.errors : employeeUploadErrors(payload);
       setUploadErrors(sizeErrors);
       if (Object.keys(sizeErrors).length) {
         const uploadErrorKeys = Object.keys(sizeErrors);
@@ -647,13 +654,13 @@ const EmployeeCreate = () => {
         return;
       }
       if (isEditMode) {
-        const { password, photo, documents, ...profilePayload } = payload;
-        await hrApi.updateEmployee(employeeId, profilePayload);
+        await hrApi.updateEmployee(employeeId, updateRequests.profilePayload);
         invalidateEmployeesCache();
         profileSaved = true;
         await saveEditedSalaryReviews(validatedReviews);
-        const documentPayload = { ...documents, ...(photo ? { photo } : {}) };
-        if (Object.keys(documentPayload).length) await hrApi.updateEmployeeDocuments(employeeId, documentPayload);
+        for (const body of updateRequests.documentPayloads) {
+          await hrApi.updateEmployeeDocuments(employeeId, body);
+        }
       } else await createEmployee(payload);
       draftFinished.current = true;
       try { await employeeDraft("delete", draftKey); }
@@ -661,7 +668,7 @@ const EmployeeCreate = () => {
       toast.success(isEditMode ? "Employee updated successfully" : "Employee added successfully");
       navigate(employeesPath, { replace: true });
     } catch (error) {
-      toast.error(profileSaved ? `Employee details saved, but salary increments could not be saved: ${error.response?.data?.message || error.message}` : error.response?.status === 413 ? "Uploads exceed the server request limit. Compress the selected files and try again." : error.response?.data?.message || "Unable to add employee. Check your connection and try again.");
+      toast.error(profileSaved ? `Employee details saved, but a salary increment or document could not be saved: ${error.response?.data?.message || error.message}` : error.response?.status === 413 ? "Uploads exceed the server request limit. Compress the selected files and try again." : error.response?.data?.message || "Unable to add employee. Check your connection and try again.");
     } finally {
       setSaving(false);
     }
@@ -761,7 +768,7 @@ const EmployeeCreate = () => {
           </>
         ) : null}
         {step === 2 ? <EmploymentHistory uploadErrors={uploadErrors} form={form} setForm={setForm} employeeJoiningDate={form.dateOfJoining} documents={true} hideUploaded={false} onFiles={handleEmploymentFiles} onView={({ url, label, type }) => previewEmployeeDocument(url, label, type)} onDownload={(url, label) => downloadEmployeeDocument(url, label)} /> : null}
-        {step === 2 ? <div className="md:col-span-3 space-y-3"><div className="flex items-center justify-between gap-3"><h3 className="font-semibold">Qualification Details</h3><button type="button" onClick={addQualification} aria-label="Add qualification" title="Add qualification" className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#fff1ed] text-[#f84525] transition hover:bg-[#ffe1d8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f84525]"><FiPlus size={21} aria-hidden="true" /></button></div>{form.qualifications.map((item, index) => <div key={index} className="rounded-lg border p-3"><div className="mb-2 flex justify-end"><button type="button" className="text-xs font-semibold text-red-600" onClick={() => setForm((current) => ({ ...current, qualifications: current.qualifications.filter((_, itemIndex) => itemIndex !== index) }))}>Remove</button></div><div className="grid gap-3 md:grid-cols-2"><CustomDropdown label="Qualification" value={item.level} onChange={(value) => updateQualification(index, "level", value)} options={masterOptions.qualification} placeholder="Select qualification" /><InputField hidden={!qualificationHasSpecialization(item.level)} label="Course / Specialization" value={item.course} onChange={(e) => updateQualification(index, "course", e.target.value)} /><InputField label="Institute / University" value={item.institute} onChange={(e) => updateQualification(index, "institute", e.target.value)} /><CalendarPicker label="Passing Year" mode="year" value={item.passingYear} onChange={(value) => setForm((current) => ({ ...current, qualifications: current.qualifications.map((entry, itemIndex) => itemIndex === index ? { ...entry, passingYear: value } : entry) }))} /><div className="md:col-span-2"><FileUploadField label={`${item.level || "Qualification"} Marksheet`} error={uploadErrors[`qualification-marksheet-${index}`]} name={`qualification-marksheet-${index}`} accept=".pdf,.jpg,.jpeg,.png,.webp" disabled={!item.level} hint="Select qualification first. JPG, PNG, WEBP or PDF, up to 5 MB." fileName={item.documents?.marksheet?.name}
+        {step === 2 ? <div className="md:col-span-3 space-y-3"><div className="flex items-center justify-between gap-3"><h3 className="font-semibold">Qualification Details</h3><button type="button" onClick={addQualification} aria-label="Add qualification" title="Add qualification" className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#fff1ed] text-[#f84525] transition hover:bg-[#ffe1d8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f84525]"><FiPlus size={21} aria-hidden="true" /></button></div>{form.qualifications.map((item, index) => <div key={item.id || index} className="rounded-lg border p-3"><div className="mb-2 flex justify-end"><button type="button" className="text-xs font-semibold text-red-600" onClick={() => setForm((current) => ({ ...current, qualifications: current.qualifications.filter((_, itemIndex) => itemIndex !== index) }))}>Remove</button></div><div className="grid gap-3 md:grid-cols-2"><CustomDropdown label="Qualification" value={item.level} onChange={(value) => updateQualification(index, "level", value)} options={masterOptions.qualification} placeholder="Select qualification" /><InputField hidden={!qualificationHasSpecialization(item.level)} label="Course / Specialization" value={item.course} onChange={(e) => updateQualification(index, "course", e.target.value)} /><InputField label="Institute / University" value={item.institute} onChange={(e) => updateQualification(index, "institute", e.target.value)} /><CalendarPicker label="Passing Year" mode="year" value={item.passingYear} onChange={(value) => setForm((current) => ({ ...current, qualifications: current.qualifications.map((entry, itemIndex) => itemIndex === index ? { ...entry, passingYear: value } : entry) }))} /><div className="md:col-span-2"><FileUploadField label={`${item.level || "Qualification"} Marksheet`} error={uploadErrors[`qualification-marksheet-${index}`]} name={`qualification-marksheet-${index}`} accept=".pdf,.jpg,.jpeg,.png,.webp" disabled={!item.level} hint="Select qualification first. JPG, PNG, WEBP or PDF, up to 5 MB." fileName={item.documents?.marksheet?.name}
                   selectedPreviewUrl={item.documents?.marksheet?.dataUri || item.documents?.marksheet?.url}
                   previewTitle={`${item.level || "Qualification"} Marksheet`}
                   previewType={item.documents?.marksheet?.resource_type === "raw" || ["pdf", "application/pdf"].includes(item.documents?.marksheet?.format || item.documents?.marksheet?.type) ? "pdf" : undefined}
@@ -841,7 +848,7 @@ const EmployeeCreate = () => {
           </div>
         </div>
       </form>
-      {documentPreview?.bytes ? <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-2 sm:p-4"><div className="flex h-[88vh] w-full max-w-5xl flex-col overflow-hidden rounded-lg bg-white shadow-xl"><div className="flex shrink-0 items-center justify-between border-b px-4 py-3"><h2 className="truncate font-semibold text-gray-900">{documentPreview.title}</h2><button type="button" onClick={closeDocumentPreview} aria-label="Close preview" className="px-2 text-lg text-gray-500 hover:text-[#f84525]">×</button></div><div className="min-h-0 flex-1 overflow-auto bg-gray-100 p-3"><div className="mx-auto max-w-3xl bg-white shadow"><PdfDocumentViewer bytes={documentPreview.bytes} /></div></div></div></div> : <FilePreviewModal title={documentPreview?.title} url={documentPreview?.url} previewType={documentPreview?.previewType} onClose={closeDocumentPreview} />}
+      {documentPreview?.bytes ? <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-2 sm:p-4"><div className="flex h-[88vh] w-full max-w-5xl flex-col overflow-hidden rounded-lg bg-white shadow-xl"><div className="flex shrink-0 items-center justify-between border-b px-4 py-3"><h2 className="truncate font-semibold text-gray-900">{documentPreview.title}</h2><button type="button" onClick={closeDocumentPreview} aria-label="Close preview" className="px-2 text-lg text-gray-500 hover:text-[#f84525]">×</button></div><div className="min-h-0 flex-1 overflow-auto bg-gray-100 p-3"><div className="mx-auto max-w-3xl bg-white shadow"><PdfDocumentViewer key={documentPreview.requestId} bytes={documentPreview.bytes} /></div></div></div></div> : <FilePreviewModal title={documentPreview?.title} url={documentPreview?.url} previewType={documentPreview?.previewType} onClose={closeDocumentPreview} />}
     </div>
   );
 };

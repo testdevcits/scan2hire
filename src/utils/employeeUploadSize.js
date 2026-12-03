@@ -18,3 +18,18 @@ export function employeeUploadErrors(payload) {
   }
   return errors;
 }
+
+
+// The update API already has separate profile and document endpoints. Check
+// their actual request bodies rather than adding every file into one budget.
+export function employeeUpdateRequests(payload) {
+  const { password, photo, documents = {}, ...profilePayload } = payload;
+  const documentPayloads = Object.entries({ ...documents, ...(photo ? { photo } : {}) })
+    .filter(([, file]) => file?.dataUri)
+    .map(([key, file]) => ({ [key]: file }));
+  const errors = employeeUploadErrors(profilePayload);
+  for (const body of documentPayloads) {
+    Object.assign(errors, employeeUploadErrors({ documents: body }));
+  }
+  return { profilePayload, documentPayloads, errors };
+}

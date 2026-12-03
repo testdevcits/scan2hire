@@ -27,7 +27,7 @@ export default function EmployeeCreateReview({ form, employees = [], onEdit, isE
     ["Personal & Contact Details", [
       ["First Name", form.firstName], ["Middle Name", form.middleName], ["Last Name", form.lastName],
       ["Father / Husband Name", form.fatherOrHusbandName], ["Gender", form.gender], ["Blood Group", form.bloodGroup],
-      ["Date of Birth / Birthday", form.dob], ["Celebrate DOB", form.celebrateDob], ["Email", form.email],
+      ["Date of Birth / Birthday", form.dob], ["Celebrate DOB", form.celebrateDob], ["Email", form.email], ["Personal Email", form.personalEmail],
       ["Mobile", form.mobile], ["Alternate Mobile", form.altMobile], ["Emergency Contact Number", form.emergencyNumber],
       ...(!isEditMode ? [["Temporary Password", form.useDefaultPassword ? "Admin default password" : form.password ? "•••••••• (set)" : "Not provided"]] : []),
     ], 1],
