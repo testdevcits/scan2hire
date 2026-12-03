@@ -15,7 +15,7 @@ test("fresher has no previous-company fields", () => {
 
 test("last company gets extra upload fields and optional relieving letters for all companies", () => {
   render(<EmploymentHistory documents form={{ experienceType: "Experienced", previousEmployments: companies }} onFiles={jest.fn()} />);
-  expect(screen.getAllByText("Offer Letter *")).toHaveLength(2);
+  expect(screen.getAllByText("Offer Letter")).toHaveLength(2);
   expect(screen.getAllByText("Experience Letter *")).toHaveLength(2);
   expect(screen.getAllByText("Relieving Letter")).toHaveLength(2);
   expect(screen.getAllByText("Bank Statement (Last 3 Months)")).toHaveLength(1);
@@ -57,4 +57,12 @@ test("bank and salary single PDF fields move to the selected last company", () =
   expect(pdfInputs).toHaveLength(2);
   expect(pdfInputs[0].multiple).toBe(false);
   expect(pdfInputs[1].multiple).toBe(true);
+});
+
+
+test("offer letter is optional but experience letter remains required", () => {
+  const form = { experienceType: "Experienced", totalExperienceYears: 2, previousEmployments: [{ id: "last", companyName: "Company", designation: "Developer", joiningDate: "2023-01-01", leavingDate: "2024-01-01", isLastCompany: true, documents: { experienceLetter: { url: "experience.pdf" }, bankStatement: { url: "bank.pdf" } } }] };
+  expect(experienceError(form)).toBe("");
+  form.previousEmployments[0].documents.experienceLetter = null;
+  expect(experienceError(form)).toMatch(/Experience Letter/);
 });
