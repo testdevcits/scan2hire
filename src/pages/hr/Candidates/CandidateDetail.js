@@ -182,7 +182,7 @@ const CandidateDetail = () => {
           name: "employeeType",
           label: "Employee Type",
           type: "select",
-          options: ["Permanent", "Probation", "Intern"],
+          options: ["Permanent", "Probation", "Intern", "Trainee"],
           required: true,
         },
         {

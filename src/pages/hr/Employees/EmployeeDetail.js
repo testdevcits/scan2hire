@@ -935,7 +935,7 @@ const EmployeeDetail = () => {
       const error = validateEditField(field, editForm[field]);
       if (error) errors[field] = error;
     });
-    if (editForm.employeeType && !["Permanent", "Probation", "Intern"].includes(editForm.employeeType)) errors.employeeType = "Choose a valid employee type";
+    if (editForm.employeeType && !["Permanent", "Probation", "Intern", "Trainee"].includes(editForm.employeeType)) errors.employeeType = "Choose a valid employee type";
     if (editForm.attendanceMode && !["office", "work_from_home"].includes(editForm.attendanceMode)) errors.attendanceMode = "Choose a valid attendance mode";
     if (editForm.teamLead && !teamLeadOptions.some((item) => String(item._id) === String(editForm.teamLead))) errors.teamLead = "Choose a valid reporting manager";
     Object.entries(editForm.address).forEach(([field, value]) => {
@@ -1375,9 +1375,9 @@ const EmployeeDetail = () => {
           value={editForm.employeeType}
           onChange={(value) => {
             setEditForm((current) => ({ ...current, employeeType: value }));
-            setEditErrors((current) => ({ ...current, employeeType: ["Permanent", "Probation", "Intern"].includes(value) ? "" : "Choose a valid employee type" }));
+            setEditErrors((current) => ({ ...current, employeeType: ["Permanent", "Probation", "Intern", "Trainee"].includes(value) ? "" : "Choose a valid employee type" }));
           }}
-          options={masterOptions.employeeType.length ? masterOptions.employeeType : ["Permanent", "Probation", "Intern"]}
+          options={masterOptions.employeeType.length ? masterOptions.employeeType : ["Permanent", "Probation", "Intern", "Trainee"]}
           error={editErrors.employeeType}
         />
         <CalendarPicker
