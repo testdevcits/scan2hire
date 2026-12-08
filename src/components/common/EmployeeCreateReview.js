@@ -37,7 +37,7 @@ export default function EmployeeCreateReview({ form, employees = [], onEdit, isE
       ["Employee Type", form.employeeType], ["Experience", form.experienceType], ...(["Experienced", "Intern"].includes(form.experienceType) ? [["Total Experience (Years)", form.totalExperienceYears]] : []),
       ["Probation Period", form.trainingPeriod], ["Attendance Mode", form.attendanceMode === "work_from_home" ? "Work From Home" : "Office"],
       ["Reporting Manager", manager ? `${manager.employeeId || ""} ${manager.name}`.trim() : form.reportingManager],
-      ["Resignation Date", form.resignationDate], ["Leaving Date", form.leavingDate], ["Bond Document Cheque", form.bondDocumentCheque], ...((form.bondDocumentCheque || isEditMode) ? [["Cheque Number", form.chequeNumber], ["Cheque Account Number", form.chequeAccountNumber], ["Cheque Amount", form.chequeAmount], ["Cheque Date", form.chequeDate]] : []), ["Qualifications", form.qualifications],
+      ["Resignation Date", form.resignationDate], ["Leaving Date", form.leavingDate], ["Bond Document Cheque", form.bondDocumentCheque], ...((form.bondDocumentCheque || isEditMode) ? [["Cheque Number", form.chequeNumber], ["Cheque Account Number", form.chequeAccountNumber], ["Cheque Amount", form.chequeAmount], ["Cheque Date", form.chequeDate]] : []),
     ], 2],
     ["Bank Details", [
       ["Bank Holder Name", form.bankHolderName], ["Bank Name", form.bankName], ["Bank Account Number", form.bankAccountNumber],
@@ -47,6 +47,7 @@ export default function EmployeeCreateReview({ form, employees = [], onEdit, isE
     ["Documents & Previous Employment", [
       ["Employee Photo", form.photo || "Not uploaded"],
       ...employeeCreateDocumentFields.map(([key, label]) => [label, form.documents?.[key] || "Not uploaded"]),
+      ["Qualifications", form.qualifications],
       ...(["Experienced", "Intern"].includes(form.experienceType) ? [[form.experienceType === "Intern" ? "Internship Experience" : "Previous Employment", form.previousEmployments]] : []),
     ], 5],
     ...employeeChecklistGroups.map((group) => [group.title, group.items.map(([key, label]) => [label, Boolean(form[group.key]?.[key])]), 6]),
