@@ -504,11 +504,23 @@ const EmployeeCreate = () => {
   const nextStep = async (event) => {
     event?.preventDefault();
     if (step === 1) {
+      // Accept a full name pasted into First Name when Last Name is still empty.
+      // The API and the rest of this form use separate name parts.
+      const firstNameParts = String(form.firstName || "").trim().split(/\s+/).filter(Boolean);
+      const nameForm = !String(form.lastName || "").trim() && firstNameParts.length > 1
+        ? { ...form, firstName: firstNameParts.slice(0, -1).join(" "), lastName: firstNameParts[firstNameParts.length - 1] }
+        : form;
+      if (nameForm !== form) {
+        setForm((current) => ({ ...current, firstName: nameForm.firstName, lastName: nameForm.lastName }));
+      }
       const birthErrors = validateBirthDates();
       setFieldErrors((current) => ({ ...current, ...birthErrors }));
       if (Object.keys(birthErrors).length) { toast.error(Object.values(birthErrors)[0]); scrollToFirstError(); return; }
       if (!isEditMode) {
-        const candidateEmail = String(form.email || generatedOfficialEmail || "").trim().toLowerCase();
+        const first = String(nameForm.firstName || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+        const last = String(nameForm.lastName || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+        const normalizedGeneratedEmail = first && last ? `${first}${last}@conative.in` : "";
+        const candidateEmail = String(form.email || normalizedGeneratedEmail || "").trim().toLowerCase();
         if (emailVerified !== candidateEmail) {
           setEmailChecking(true);
           try {
@@ -522,12 +534,15 @@ const EmployeeCreate = () => {
       const mobileErrors = Object.fromEntries(["mobile", "altMobile", "emergencyNumber"].map((name) => [name, validateMobileField(name, form[name])]));
       setFieldErrors((current) => ({ ...current, ...mobileErrors }));
       if (Object.values(mobileErrors).some(Boolean)) { toast.error("Please correct the highlighted mobile numbers"); scrollToFirstError(); return; }
-      const officialEmail = (isEditMode ? form.email : (form.email || generatedOfficialEmail)).trim();
+      const first = String(nameForm.firstName || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+      const last = String(nameForm.lastName || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+      const normalizedGeneratedEmail = first && last ? `${first}${last}@conative.in` : "";
+      const officialEmail = (isEditMode ? form.email : (form.email || normalizedGeneratedEmail)).trim();
       const emailError = !officialEmail ? "Official email cannot be generated until first and last name are entered" : !/^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/i.test(officialEmail) ? "Enter a valid official email address" : "";
       setFieldErrors((current) => ({ ...current, email: emailError }));
-      const nameErrors = { firstName: form.firstName.trim() ? "" : "First name is required", lastName: form.lastName.trim() ? "" : "Last name is required" };
+      const nameErrors = { firstName: nameForm.firstName.trim() ? "" : "First name is required", lastName: nameForm.lastName.trim() ? "" : "Last name is required" };
       setFieldErrors((current) => ({ ...current, ...nameErrors }));
-      if (Object.values(nameErrors).some(Boolean) || emailError) { toast.error("First name and last name are required"); scrollToFirstError(); return; }
+      if (Object.values(nameErrors).some(Boolean) || emailError) { toast.error(Object.values(nameErrors).find(Boolean) || emailError); scrollToFirstError(); return; }
     }
     if (step === 2) {
       const error = experienceError(form);
